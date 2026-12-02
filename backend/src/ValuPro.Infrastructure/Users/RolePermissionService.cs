@@ -29,13 +29,15 @@ public sealed class RolePermissionService(
             r => r,
             r => (IReadOnlyList<string>)[.. claims.Where(c => c.Role == r).Select(c => c.Permission).Distinct().Order()]);
 
-        return new PermissionMatrix(Roles.All, PermissionCatalog.Modules, grants, Locked);
+        // Bank Users are not in the matrix: they reach only the bank portal, through the bank on their account.
+        return new PermissionMatrix([.. Roles.All.Where(r => r != Roles.BankUser)], PermissionCatalog.Modules, grants, Locked);
     }
 
     public async Task<Result<PermissionMatrix>> UpdateRoleAsync(string roleName, IReadOnlyList<string> permissions,
         CancellationToken ct = default)
     {
         if (Locked.Contains(roleName)) return Error.Forbidden($"{roleName} always has full access.");
+        if (roleName == Roles.BankUser) return Error.Forbidden("Bank Users only use the bank portal; link them to a bank instead.");
 
         var role = await roles.FindByNameAsync(roleName);
         if (role is null) return Error.NotFound("Role not found.");

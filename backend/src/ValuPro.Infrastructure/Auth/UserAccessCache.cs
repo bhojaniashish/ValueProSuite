@@ -14,7 +14,9 @@ public sealed record UserAccess(
     bool CanSignIn,
     string SecurityStamp,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    Guid? BankId = null,
+    Guid? BranchId = null);
 
 /// <summary>
 /// Caches each user's current access for a short time so tokens reflect role, permission and status
@@ -50,19 +52,26 @@ public sealed class UserAccessCache(IMemoryCache cache)
         var user = await db.Users.AsNoTracking()
             .IgnoreQueryFilters([AppDbContext.TenantFilter])
             .Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.TenantId, u.Status, u.SecurityStamp })
+            .Select(u => new { u.Id, u.TenantId, u.Status, u.SecurityStamp, u.BankId, u.BranchId })
             .FirstOrDefaultAsync(ct);
         if (user is null) return null;
 
         var roleIds = db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.RoleId);
         var roles = await db.Roles.Where(r => roleIds.Contains(r.Id)).Select(r => r.Name!).ToListAsync(ct);
-        var permissions = await db.RoleClaims
-            .Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType)
-            .Select(c => c.ClaimValue!)
-            .Distinct()
-            .OrderBy(p => p)
-            .ToListAsync(ct);
+        // Bank staff get the portal and nothing else, whatever their role grants; nobody else gets the portal.
+        // A Bank User not yet linked to a bank gets nothing at all.
+        IReadOnlyList<string> permissions = user.BankId is not null
+            ? [Permissions.Portal.Use]
+            : roles.Contains(Roles.BankUser)
+            ? []
+            : await db.RoleClaims
+                .Where(c => roleIds.Contains(c.RoleId) && c.ClaimType == Permissions.ClaimType && c.ClaimValue != Permissions.Portal.Use)
+                .Select(c => c.ClaimValue!)
+                .Distinct()
+                .OrderBy(p => p)
+                .ToListAsync(ct);
 
-        return new UserAccess(user.Id, user.TenantId, user.Status != UserStatus.Inactive, user.SecurityStamp ?? "", roles, permissions);
+        return new UserAccess(user.Id, user.TenantId, user.Status != UserStatus.Inactive, user.SecurityStamp ?? "", roles, permissions,
+            user.BankId, user.BranchId);
     }
 }

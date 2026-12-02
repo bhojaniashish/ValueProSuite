@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, passwordChangedGuard, permissionGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, passwordChangedGuard, permissionGuard, portalGuard, staffGuard } from './core/auth/auth.guards';
 import { Permission } from './core/auth/auth.models';
 import { NAVIGATION } from './layout/navigation';
 
@@ -20,6 +20,7 @@ const BUILT: Record<string, Routes[number]['loadComponent']> = {
   billing: () => import('./features/billing/billing-page').then((m) => m.BillingPage),
   calendar: () => import('./features/calendar/calendar-page').then((m) => m.CalendarPage),
   gis: () => import('./features/gis/gis-page').then((m) => m.GisPage),
+  'bank-requests': () => import('./features/bank-requests/bank-requests-page').then((m) => m.BankRequestsPage),
 };
 
 const moduleRoutes: Routes = NAVIGATION.flatMap((g) => g.items)
@@ -40,8 +41,37 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    // Bank staff: their bank's cases, signed reports, requests and invoices.
+    path: 'portal',
+    canActivate: [authGuard, portalGuard],
+    loadComponent: () => import('./features/portal/portal-shell').then((m) => m.PortalShell),
+    children: [
+      {
+        path: 'change-password',
+        title: 'Change password · Bank portal',
+        loadComponent: () => import('./features/account/change-password').then((m) => m.ChangePassword),
+      },
+      {
+        path: 'notifications',
+        title: 'Notifications · Bank portal',
+        loadComponent: () => import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),
+      },
+      {
+        path: '',
+        canActivateChild: [passwordChangedGuard],
+        children: [
+          { path: '', title: 'Overview · Bank portal', loadComponent: () => import('./features/portal/portal-overview').then((m) => m.PortalOverview) },
+          { path: 'cases', title: 'Cases · Bank portal', loadComponent: () => import('./features/portal/portal-cases').then((m) => m.PortalCases) },
+          { path: 'cases/:id', title: 'Case · Bank portal', loadComponent: () => import('./features/portal/portal-case').then((m) => m.PortalCase) },
+          { path: 'requests', title: 'Requests · Bank portal', loadComponent: () => import('./features/portal/portal-requests').then((m) => m.PortalRequests) },
+          { path: 'invoices', title: 'Invoices · Bank portal', loadComponent: () => import('./features/portal/portal-invoices').then((m) => m.PortalInvoices) },
+        ],
+      },
+    ],
+  },
+  {
     path: '',
-    canActivate: [authGuard],
+    canActivate: [authGuard, staffGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       {

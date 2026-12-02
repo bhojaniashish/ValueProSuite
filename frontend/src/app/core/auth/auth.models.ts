@@ -8,6 +8,12 @@ export interface UserProfile {
   roles: string[];
   permissions: string[];
   mustChangePassword: boolean;
+  /** Set for bank staff, who use the bank portal only. */
+  bank: PortalBank | null;
+}
+
+export interface PortalBank {
+  bankId: string; bankName: string; shortCode: string; brandColor: string; branchId: string | null; branchName: string | null;
 }
 
 export interface LoginRequest {
@@ -47,4 +53,5 @@ export const Permission = {
   usersManage: 'users.manage',
   settingsManage: 'settings.manage',
   settingsView: 'settings.view',
+  portalUse: 'portal.use',
 } as const;

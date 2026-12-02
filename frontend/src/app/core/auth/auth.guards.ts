@@ -11,8 +11,19 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 /** Users given a temporary password must choose their own before using the app. */
-export const passwordChangedGuard: CanActivateFn = () =>
-  inject(AuthService).user()?.mustChangePassword ? inject(Router).createUrlTree(['/change-password']) : true;
+export const passwordChangedGuard: CanActivateFn = () => {
+  const user = inject(AuthService).user();
+  if (!user?.mustChangePassword) return true;
+  return inject(Router).createUrlTree([user.bank ? '/portal/change-password' : '/change-password']);
+};
+
+/** Bank staff use the bank portal only. */
+export const staffGuard: CanActivateFn = () =>
+  inject(AuthService).user()?.bank ? inject(Router).createUrlTree(['/portal']) : true;
+
+/** The bank portal is for bank staff only. */
+export const portalGuard: CanActivateFn = () =>
+  inject(AuthService).user()?.bank ? true : inject(Router).createUrlTree(['/']);
 
 /** Route data `permission` must be held by the user (from the role × module matrix). */
 export const permissionGuard: CanActivateFn = (route) => {

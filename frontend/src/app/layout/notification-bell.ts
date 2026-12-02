@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { kindMeta, NotificationItem, NotificationsService } from '../core/notifications/notifications.service';
@@ -42,7 +42,7 @@ import { timeAgo } from '../core/ui/format';
         } @else {
           <p class="none">You're all caught up.</p>
         }
-        <a class="pf" routerLink="/notifications" (click)="open.set(false)">See all and email settings <i class="fa-solid fa-arrow-right"></i></a>
+        <a class="pf" [routerLink]="allLink()" (click)="open.set(false)">See all and email settings <i class="fa-solid fa-arrow-right"></i></a>
       </div>
     }
   `,
@@ -79,6 +79,8 @@ export class NotificationBell {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Where "See all" goes (the bank portal has its own page). */
+  readonly allLink = input('/notifications');
   protected readonly open = signal(false);
   protected readonly items = signal<NotificationItem[]>([]);
   protected readonly loading = signal(false);

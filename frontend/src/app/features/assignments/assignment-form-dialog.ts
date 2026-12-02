@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, OnInit, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { toProblem } from '../../core/api/problem';
 import { Dialog } from '../../core/ui/dialog';
 import { Choice } from '../../shared/chips';
@@ -9,6 +9,24 @@ import { Typeahead, TypeaheadOption } from '../../shared/typeahead';
 import { clientType } from '../clients/clients.api';
 import { PropertiesApi, propertyType } from '../properties/properties.api';
 import { AssignmentDetail, AssignmentListItem, AssignmentsApi, CASE_TYPES, CaseType, Lookups, Priority, PRIORITIES, PURPOSES, SaveAssignment, shortDate, statusMeta } from './assignments.api';
+
+export interface AssignmentPreset {
+  title?: string;
+  subtitle?: string;
+  saveLabel?: string;
+  bankId?: string;
+  branchId?: string | null;
+  bankReference?: string | null;
+  purpose?: string | null;
+  caseType?: CaseType;
+  applicantName?: string;
+  applicantPhone?: string | null;
+  propertySummary?: string;
+  dueDate?: string | null;
+  remarks?: string | null;
+  /** Saves the new case instead of the plain create call. */
+  submit?: (body: SaveAssignment) => Observable<AssignmentDetail>;
+}
 
 /** Today in India as yyyy-mm-dd (due dates are the firm's calendar days). */
 export function todayIso(offsetDays = 0): string {
@@ -20,8 +38,8 @@ export function todayIso(offsetDays = 0): string {
   selector: 'vp-assignment-form-dialog',
   imports: [Dialog, ReactiveFormsModule, Typeahead, Choice],
   template: `
-    <vp-dialog [title]="detail() ? 'Edit Assignment' : 'New Assignment'"
-      [subtitle]="detail() ? detail()!.assignment.number : 'Create a valuation assignment'" icon="fa-clipboard-list" (closed)="closed.emit()">
+    <vp-dialog [title]="detail() ? 'Edit Assignment' : (preset()?.title ?? 'New Assignment')"
+      [subtitle]="detail() ? detail()!.assignment.number : (preset()?.subtitle ?? 'Create a valuation assignment')" icon="fa-clipboard-list" (closed)="closed.emit()">
       @if (!lookups()) {
         <div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</div>
       } @else {
@@ -142,7 +160,7 @@ export function todayIso(offsetDays = 0): string {
       <ng-container footer>
         <button class="btn btn-ghost" type="button" (click)="closed.emit()">Cancel</button>
         <button class="btn btn-pri" type="submit" form="asgForm" [disabled]="busy() || !lookups()?.banks?.length">
-          <i class="fa-solid" [class]="busy() ? 'fa-spinner fa-spin' : 'fa-check'"></i> {{ detail() ? 'Save' : 'Create Assignment' }}
+          <i class="fa-solid" [class]="busy() ? 'fa-spinner fa-spin' : 'fa-check'"></i> {{ detail() ? 'Save' : (preset()?.saveLabel ?? 'Create Assignment') }}
         </button>
       </ng-container>
     </vp-dialog>
@@ -166,6 +184,8 @@ export class AssignmentFormDialog implements OnInit {
   readonly detail = input<AssignmentDetail | null>(null);
   /** Pre-select a property (e.g. "New Assignment" from a property page). */
   readonly presetPropertyId = input<string | null>(null);
+  /** Prefill a new case (e.g. from a bank's request) and optionally save it another way. */
+  readonly preset = input<AssignmentPreset | null>(null);
   readonly saved = output<AssignmentDetail>();
   readonly closed = output<void>();
 
@@ -253,6 +273,17 @@ export class AssignmentFormDialog implements OnInit {
     } else {
       const l = this.lookups()!;
       if (l.banks.length === 1) this.form.controls.bankId.setValue(l.banks[0].id);
+      const pre = this.preset();
+      if (pre) {
+        this.form.patchValue({
+          bankId: pre.bankId ?? this.form.controls.bankId.value, bankReference: pre.bankReference ?? '', purpose: pre.purpose ?? '',
+          caseType: pre.caseType ?? 'Valuation', remarks: pre.remarks ?? '',
+          ...(pre.dueDate && pre.dueDate >= this.today ? { dueDate: pre.dueDate } : {}),
+        });
+        this.form.controls.branchId.setValue(pre.branchId ?? '');
+        this.applicantText.set(pre.applicantName ?? '');
+        this.propertyText.set(pre.propertySummary ?? '');
+      }
       const preset = this.presetPropertyId();
       if (preset) {
         try {
@@ -318,7 +349,7 @@ export class AssignmentFormDialog implements OnInit {
       purpose: blank(v.purpose),
       applicantName: this.applicantText().trim(),
       clientId: this.clientId(),
-      applicantPhone: null,
+      applicantPhone: this.preset()?.applicantPhone ?? null,
       propertySummary: this.propertyText().trim(),
       propertyId: this.propertyId(),
       valuerId: v.valuerId,
@@ -335,7 +366,8 @@ export class AssignmentFormDialog implements OnInit {
     this.error.set(null);
     try {
       const d = this.detail();
-      this.saved.emit(await firstValueFrom(d ? this.api.update(d.assignment.id, body) : this.api.create(body)));
+      const submit = this.preset()?.submit;
+      this.saved.emit(await firstValueFrom(d ? this.api.update(d.assignment.id, body) : submit ? submit(body) : this.api.create(body)));
     } catch (e) {
       const p = toProblem(e);
       this.server.set(p.fields);

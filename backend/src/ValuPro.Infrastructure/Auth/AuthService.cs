@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ValuPro.Application.Auth;
 using ValuPro.Application.Common;
 using ValuPro.Application.Users;
+using ValuPro.Domain.Banks;
 using ValuPro.Infrastructure.Identity;
 using ValuPro.Infrastructure.Persistence;
 
@@ -75,7 +76,19 @@ public sealed class AuthService(
             .Select(t => t.Name)
             .FirstOrDefaultAsync(ct) ?? "";
 
+        PortalBank? bank = null;
+        if (user.BankId is { } bankId)
+        {
+            var b = await db.Set<Bank>().IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).AsNoTracking()
+                .Where(x => x.Id == bankId).Select(x => new { x.Name, x.ShortCode, x.BrandColor }).FirstOrDefaultAsync(ct);
+            var branch = user.BranchId is { } br
+                ? await db.Set<BankBranch>().IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).AsNoTracking()
+                    .Where(x => x.Id == br).Select(x => x.Name).FirstOrDefaultAsync(ct)
+                : null;
+            bank = new PortalBank(bankId, b?.Name ?? "Bank", b?.ShortCode ?? "", b?.BrandColor ?? "#8a94a6", user.BranchId, branch);
+        }
+
         return new UserProfile(user.Id, user.Email ?? "", user.FullName, user.RegistrationNo,
-            user.TenantId, tenantName, access?.Roles ?? [], access?.Permissions ?? [], user.MustChangePassword);
+            user.TenantId, tenantName, access?.Roles ?? [], access?.Permissions ?? [], user.MustChangePassword, bank);
     }
 }

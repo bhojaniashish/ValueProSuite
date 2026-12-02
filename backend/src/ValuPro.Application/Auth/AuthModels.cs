@@ -13,4 +13,8 @@ public sealed record UserProfile(
     string TenantName,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    PortalBank? Bank = null);
+
+/// <summary>Set for bank staff, who use the bank portal: their bank and, if limited to one, their branch.</summary>
+public sealed record PortalBank(Guid BankId, string BankName, string ShortCode, string BrandColor, Guid? BranchId, string? BranchName);

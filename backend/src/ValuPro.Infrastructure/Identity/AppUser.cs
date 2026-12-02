@@ -23,6 +23,13 @@ public class AppUser : IdentityUser<Guid>, ITenantScoped
     public string? SignatureBlobPath { get; set; }
     public DateTimeOffset? SignatureUpdatedAt { get; set; }
 
+    /// <summary>
+    /// Set for bank staff: they sign in to the bank portal only and see this bank's cases. With a <see cref="BranchId"/>,
+    /// only that branch's; without, the whole bank (e.g. a regional office).
+    /// </summary>
+    public Guid? BankId { get; set; }
+    public Guid? BranchId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }
 

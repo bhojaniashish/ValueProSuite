@@ -28,9 +28,13 @@ public static class NotificationKinds
     public const string Overdue = "overdue";
     public const string InvoiceOverdue = "invoice-overdue";
     public const string EntryToday = "entry-today";
+    public const string Request = "request";
+    public const string RequestAccepted = "request-accepted";
+    public const string RequestDeclined = "request-declined";
+    public const string ReportReady = "report-ready";
 
     /// <summary>Worth an email the moment it happens (if the person wants instant emails).</summary>
-    public static readonly IReadOnlySet<string> Instant = new HashSet<string> { Assigned, Reviewer, Returned, Review, Approved, Cancelled, Entry };
+    public static readonly IReadOnlySet<string> Instant = new HashSet<string> { Assigned, Reviewer, Returned, Review, Approved, Cancelled, Entry, Request, RequestAccepted, RequestDeclined, ReportReady };
 }
 
 /// <summary>One alert for one person: shown under the bell, and possibly emailed.</summary>

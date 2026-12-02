@@ -15,6 +15,9 @@ namespace ValuPro.Infrastructure.Auth;
 public static class TokenValidation
 {
     public const string SecurityStampClaim = "sst";
+    /// <summary>Set from the database on every request (never trusted from the token): the bank and branch a portal user belongs to.</summary>
+    public const string BankClaim = "vp_bank";
+    public const string BranchClaim = "vp_branch";
 
     public static async Task OnTokenValidated(TokenValidatedContext context)
     {
@@ -38,9 +41,11 @@ public static class TokenValidation
             return;
         }
 
-        foreach (var claim in identity.FindAll(c => c.Type is Permissions.ClaimType or ClaimTypes.Role).ToList())
+        foreach (var claim in identity.FindAll(c => c.Type is Permissions.ClaimType or ClaimTypes.Role or BankClaim or BranchClaim).ToList())
             identity.RemoveClaim(claim);
         identity.AddClaims(access.Roles.Select(r => new Claim(ClaimTypes.Role, r)));
         identity.AddClaims(access.Permissions.Select(p => new Claim(Permissions.ClaimType, p)));
+        if (access.BankId is { } bank) identity.AddClaim(new Claim(BankClaim, bank.ToString()));
+        if (access.BranchId is { } branch) identity.AddClaim(new Claim(BranchClaim, branch.ToString()));
     }
 }

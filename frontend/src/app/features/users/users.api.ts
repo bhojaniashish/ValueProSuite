@@ -34,6 +34,10 @@ export interface UserListItem {
   status: UserStatus;
   createdAt: string;
   lastLoginAt: string | null;
+  /** Bank staff: the bank (and branch) whose cases they see in the bank portal. */
+  bankId: string | null;
+  branchId: string | null;
+  bankLabel: string | null;
 }
 
 export interface UserQuery {
@@ -67,7 +71,11 @@ export interface SaveUserRequest {
   registrationNo: string | null;
   role: string;
   status: UserStatus;
+  bankId: string | null;
+  branchId: string | null;
 }
+
+export const BANK_USER = 'Bank User';
 
 export interface TemporaryPasswordResponse {
   user: UserListItem;

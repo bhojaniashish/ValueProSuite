@@ -3,7 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { toProblem } from '../../core/api/problem';
 import { Dialog } from '../../core/ui/dialog';
-import { ROLES, SaveUserRequest, TemporaryPasswordResponse, USER_STATUSES, UserListItem, UsersApi, UserStatus } from './users.api';
+import { Bank, BanksApi, Branch } from '../banks/banks.api';
+import { BANK_USER, ROLES, SaveUserRequest, TemporaryPasswordResponse, USER_STATUSES, UserListItem, UsersApi, UserStatus } from './users.api';
 
 export type UserSaved = { kind: 'created'; result: TemporaryPasswordResponse } | { kind: 'updated'; user: UserListItem };
 
@@ -59,6 +60,27 @@ export type UserSaved = { kind: 'created'; result: TemporaryPasswordResponse } |
             @if (invalid('phone')) { <span class="err">{{ fieldError('phone') ?? 'Use digits and spaces only.' }}</span> }
           </div>
 
+          @if (isBankUser()) {
+            <div class="fld" [class.invalid]="invalid('bankId')">
+              <label for="ubank">Bank <span class="req">*</span></label>
+              <select id="ubank" formControlName="bankId">
+                <option value="">Choose bank</option>
+                @for (b of banks(); track b.id) { <option [value]="b.id">{{ b.name }} ({{ b.shortCode }})</option> }
+              </select>
+              @if (invalid('bankId')) { <span class="err">{{ fieldError('bankId') ?? 'Choose the bank this user works for.' }}</span> }
+            </div>
+            <div class="fld" [class.invalid]="!!fieldError('branchId')">
+              <label for="ubranch">Branch</label>
+              <select id="ubranch" formControlName="branchId">
+                <option value="">All branches of the bank</option>
+                @for (b of branches(); track b.id) { <option [value]="b.id">{{ b.name }}{{ b.city ? ' · ' + b.city : '' }}</option> }
+              </select>
+              @if (fieldError('branchId')) { <span class="err">{{ fieldError('branchId') }}</span> }
+              @else { <span class="hint">They see only this branch's cases and invoices.</span> }
+            </div>
+            <p class="note info col-2"><i class="fa-solid fa-building-columns"></i> Bank Users sign in to the bank portal only: their bank's cases, signed reports, requests and invoices.</p>
+          }
+
           <div class="fld col-2">
             <label for="reg">Registration / License No.</label>
             <input id="reg" class="tnum" formControlName="registrationNo" placeholder="RV/2024/XX/0000" />
@@ -81,12 +103,14 @@ export type UserSaved = { kind: 'created'; result: TemporaryPasswordResponse } |
   styles: `
     .alert { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; padding: 10px 12px; border-radius: 9px;
       background: var(--danger-soft); color: var(--danger); font-size: 13.5px; }
+    .note.info { margin: 0; background: var(--info-soft, var(--brand-soft)); color: var(--brand); }
     .note { display: flex; gap: 8px; align-items: center; margin: 18px 0 0; padding: 10px 12px; border-radius: 9px;
       background: var(--gold-soft); color: #8a6516; font-size: 12.5px; }
   `,
 })
 export class UserFormDialog implements OnInit {
   private readonly api = inject(UsersApi);
+  private readonly banksApi = inject(BanksApi);
 
   readonly user = input<UserListItem | null>(null);
   readonly isSelf = input(false);
@@ -106,7 +130,14 @@ export class UserFormDialog implements OnInit {
     registrationNo: ['', Validators.maxLength(60)],
     role: ['Junior Valuer', Validators.required],
     status: ['Active' as UserStatus],
+    bankId: [''],
+    branchId: [''],
   });
+
+  private readonly roleValue = signal('Junior Valuer');
+  protected readonly isBankUser = computed(() => this.roleValue() === BANK_USER);
+  protected readonly banks = signal<Bank[]>([]);
+  protected readonly branches = signal<Branch[]>([]);
 
   private readonly statusValue = signal<UserStatus>('Active');
   protected readonly statusHint = computed(
@@ -128,12 +159,47 @@ export class UserFormDialog implements OnInit {
         registrationNo: u.registrationNo ?? '',
         role: u.role,
         status: u.status,
+        bankId: u.bankId ?? '',
+        branchId: u.branchId ?? '',
       });
       this.statusValue.set(u.status);
+      this.roleValue.set(u.role);
     }
+    this.form.controls.role.valueChanges.subscribe((r) => {
+      this.roleValue.set(r);
+      if (r === BANK_USER) void this.loadBanks();
+    });
+    this.form.controls.bankId.valueChanges.subscribe((id) => {
+      this.form.controls.branchId.setValue('');
+      void this.loadBranches(id);
+    });
+    if (this.isBankUser()) void this.loadBanks().then(() => this.loadBranches(u?.bankId ?? ''));
     if (this.isSelf()) this.form.controls.role.disable();
     this.form.controls.status.valueChanges.subscribe((s) => this.statusValue.set(s));
     this.form.valueChanges.subscribe(() => this.serverErrors.set({}));
+  }
+
+  private async loadBanks(): Promise<void> {
+    if (this.banks().length) return;
+    try {
+      this.banks.set((await firstValueFrom(this.banksApi.list())).filter((b) => b.isActive || b.id === this.user()?.bankId));
+    } catch (e) {
+      this.error.set(toProblem(e).message);
+    }
+  }
+
+  private async loadBranches(bankId: string): Promise<void> {
+    if (!bankId) {
+      this.branches.set([]);
+      return;
+    }
+    try {
+      const keep = this.user()?.branchId;
+      this.branches.set((await firstValueFrom(this.banksApi.branches(bankId))).filter((b) => b.isActive || b.id === keep));
+      if (keep && bankId === this.user()?.bankId && !this.form.controls.branchId.value) this.form.controls.branchId.setValue(keep, { emitEvent: false });
+    } catch {
+      this.branches.set([]);
+    }
   }
 
   protected invalid(name: keyof typeof this.form.controls): boolean {
@@ -151,8 +217,15 @@ export class UserFormDialog implements OnInit {
       return;
     }
     const v = this.form.getRawValue();
+    if (this.isBankUser() && !v.bankId) {
+      this.serverErrors.set({ bankId: 'Choose the bank this user works for.' });
+      return;
+    }
+    const bank = this.isBankUser();
     const body: SaveUserRequest = {
       ...v,
+      bankId: bank ? v.bankId : null,
+      branchId: bank ? v.branchId || null : null,
       fullName: v.fullName.trim(),
       email: v.email.trim(),
       phone: v.phone.trim() || null,

@@ -90,7 +90,7 @@
                     </div>
                   </div>
                 </td>
-                <td><span class="badge" [class]="roleBadge(u.role)">{{ u.role }}</span></td>
+                <td><span class="badge" [class]="roleBadge(u.role)">{{ u.role }}</span>@if (u.bankLabel) { <span class="small muted block">{{ u.bankLabel }}</span> }</td>
                 <td class="hide-md"><span class="small tnum">{{ u.registrationNo ?? '—' }}</span></td>
                 <td class="hide-md"><span class="small tnum">{{ u.phone ?? '—' }}</span></td>
                 <td class="hide-sm"><span class="small muted">{{ timeAgo(u.lastLoginAt) }}</span></td>

@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using ValuPro.Application.Abstractions;
 using ValuPro.Domain.Assignments;
+using ValuPro.Domain.Banks;
 using ValuPro.Domain.Calendar;
 using ValuPro.Domain.Notifications;
+using ValuPro.Domain.Portal;
 using ValuPro.Domain.Security;
 using ValuPro.Infrastructure.Persistence;
 
@@ -41,7 +43,8 @@ public sealed class NotificationInterceptor(ICurrentUser me, TimeProvider clock)
         var events = tracker.Entries<AssignmentEvent>().Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList();
         var reassigned = tracker.Entries<Assignment>().Where(e => e.State == EntityState.Modified).ToList();
         var entries = tracker.Entries<CalendarEntry>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList();
-        if (events.Count == 0 && reassigned.Count == 0 && entries.Count == 0) return;
+        var requests = tracker.Entries<BankRequest>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList();
+        if (events.Count == 0 && reassigned.Count == 0 && entries.Count == 0 && requests.Count == 0) return;
 
         var drafts = new List<Draft>();
 
@@ -90,6 +93,8 @@ public sealed class NotificationInterceptor(ICurrentUser me, TimeProvider clock)
                     break;
                 case MoveKind.Forward when e.ToStatus == AssignmentStatus.Submitted:
                     drafts.Add(new(a.ValuerId, NotificationKinds.Approved, $"{a.Number} approved and submitted", $"{e.Title}. {e.Note}".Trim(), Link(a), a.Id));
+                    foreach (var u in await BankUsersAsync(db, a.BankId, a.BranchId, ct))
+                        drafts.Add(new(u, NotificationKinds.ReportReady, $"Signed report ready: {a.Number}", About(a), $"/portal/cases/{a.Id}", a.Id));
                     break;
             }
         }
@@ -115,6 +120,29 @@ public sealed class NotificationInterceptor(ICurrentUser me, TimeProvider clock)
                 $"/calendar?date={c.Date:yyyy-MM-dd}", c.AssignmentId));
         }
 
+        // Requests from the bank portal: new ones go to the office; decisions go back to whoever raised them.
+        foreach (var entry in requests)
+        {
+            var r = entry.Entity;
+            if (entry.State == EntityState.Added)
+            {
+                var code = await db.Set<Bank>().IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(b => b.Id == r.BankId).Select(b => b.ShortCode).FirstOrDefaultAsync(ct);
+                foreach (var u in await UsersWithPermissionAsync(db, Permissions.Assignments.Manage, ct))
+                    drafts.Add(new(u, NotificationKinds.Request, $"{code} asked for a valuation: {r.Number}",
+                        $"{r.ApplicantName} · {r.PropertyAddress}. Raised by {r.RaisedByName}.", $"/bank-requests?open={r.Id}", null));
+            }
+            else if (Changed(entry, nameof(BankRequest.Status)) && r.Status == BankRequestStatus.Accepted && r.AssignmentId is { } caseId)
+            {
+                var number = (await CaseAsync(caseId))?.Number;
+                drafts.Add(new(r.RaisedById, NotificationKinds.RequestAccepted, $"{r.Number} accepted{(number is null ? "" : $" as case {number}")}",
+                    $"{r.ApplicantName} · {r.PropertyAddress}", $"/portal/cases/{caseId}", caseId));
+            }
+            else if (Changed(entry, nameof(BankRequest.Status)) && r.Status == BankRequestStatus.Declined)
+            {
+                drafts.Add(new(r.RaisedById, NotificationKinds.RequestDeclined, $"{r.Number} was declined", r.DeclineReason, "/portal/requests", null));
+            }
+        }
+
         drafts = [.. drafts.Where(d => d.UserId != me.UserId).DistinctBy(d => (d.UserId, d.Kind, d.AssignmentId, d.Title))];
         if (drafts.Count == 0) return;
 
@@ -137,11 +165,16 @@ public sealed class NotificationInterceptor(ICurrentUser me, TimeProvider clock)
         return !Equals(p.OriginalValue, p.CurrentValue);
     }
 
+    /// <summary>Active bank staff who can see a case of this bank (the whole bank, or this branch).</summary>
+    private static async Task<List<Guid>> BankUsersAsync(AppDbContext db, Guid bankId, Guid? branchId, CancellationToken ct) =>
+        await db.Users.Where(u => u.BankId == bankId && (u.BranchId == null || u.BranchId == branchId) && u.Status != UserStatus.Inactive)
+            .Select(u => u.Id).ToListAsync(ct);
+
     /// <summary>Active people whose role grants a permission (e.g. everyone who can approve reports).</summary>
     public static async Task<List<Guid>> UsersWithPermissionAsync(AppDbContext db, string permission, CancellationToken ct) =>
         await (from ur in db.UserRoles
                join rc in db.RoleClaims on ur.RoleId equals rc.RoleId
                join u in db.Users on ur.UserId equals u.Id
-               where rc.ClaimType == Permissions.ClaimType && rc.ClaimValue == permission && u.Status != UserStatus.Inactive
+               where rc.ClaimType == Permissions.ClaimType && rc.ClaimValue == permission && u.Status != UserStatus.Inactive && u.BankId == null
                select u.Id).Distinct().ToListAsync(ct);
 }

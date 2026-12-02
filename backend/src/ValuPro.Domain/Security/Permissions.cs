@@ -21,6 +21,11 @@ public static class Permissions
     public static class Users { public const string View = "users.view"; public const string Manage = "users.manage"; }
     public static class Settings { public const string View = "settings.view"; public const string Manage = "settings.manage"; }
 
+    /// <summary>
+    /// The bank portal. Not in the role matrix: a user linked to a bank gets this and nothing else, and no one else gets it.
+    /// </summary>
+    public static class Portal { public const string Use = "portal.use"; }
+
     public static readonly IReadOnlyList<string> All =
     [
         Dashboard.View,
@@ -67,7 +72,8 @@ public static class Permissions
             Dashboard.View, Assignments.View, Inspections.View, Valuation.View,
             Reports.View, Reports.Manage, Reports.Approve, RateMaster.View,
         ],
-        Roles.BankUser => [Assignments.View, Reports.View],
+        // Bank users reach only the portal; their access comes from the bank they are linked to, not from the matrix.
+        Roles.BankUser => [],
         _ => [],
     };
 }

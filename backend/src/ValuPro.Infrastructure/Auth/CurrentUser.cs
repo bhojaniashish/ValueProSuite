@@ -19,6 +19,10 @@ public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser
 
     public string? Name => Principal?.FindFirst("name")?.Value;
 
+    public Guid? BankId => Guid.TryParse(Principal?.FindFirst(TokenValidation.BankClaim)?.Value, out var id) ? id : null;
+
+    public Guid? BranchId => Guid.TryParse(Principal?.FindFirst(TokenValidation.BranchClaim)?.Value, out var id) ? id : null;
+
     public bool HasPermission(string permission) =>
         Principal?.HasClaim(Permissions.ClaimType, permission) == true;
 }

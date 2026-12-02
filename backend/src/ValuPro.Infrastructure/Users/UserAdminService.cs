@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ValuPro.Application.Abstractions;
 using ValuPro.Application.Common;
 using ValuPro.Application.Users;
+using ValuPro.Domain.Banks;
 using ValuPro.Domain.Security;
 using ValuPro.Infrastructure.Auth;
 using ValuPro.Infrastructure.Identity;
@@ -23,6 +24,8 @@ public sealed class UserAdminService(
     {
         public required AppUser User { get; init; }
         public string? Role { get; init; }
+        public string? BankCode { get; init; }
+        public string? BranchName { get; init; }
     }
 
     // One role per user (as in the prototype); the role name is read alongside each user.
@@ -34,10 +37,28 @@ public sealed class UserAdminService(
             db.UserRoles.Where(ur => ur.UserId == u.Id)
                 .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
                 .FirstOrDefault(),
+            BankCode = db.Set<Bank>().IgnoreQueryFilters(new[] { AppDbContext.SoftDeleteFilter }).Where(b => b.Id == u.BankId).Select(b => b.ShortCode).FirstOrDefault(),
+            BranchName = db.Set<BankBranch>().IgnoreQueryFilters(new[] { AppDbContext.SoftDeleteFilter }).Where(b => b.Id == u.BranchId).Select(b => b.Name).FirstOrDefault(),
         });
 
     private static UserListItem ToItem(Row r) => new(r.User.Id, r.User.FullName, r.User.Email ?? "",
-        r.User.PhoneNumber, r.User.RegistrationNo, r.Role ?? "", r.User.Status, r.User.CreatedAt, r.User.LastLoginAt);
+        r.User.PhoneNumber, r.User.RegistrationNo, r.Role ?? "", r.User.Status, r.User.CreatedAt, r.User.LastLoginAt,
+        r.User.BankId, r.User.BranchId, r.BankCode is null ? null : r.BranchName is null ? r.BankCode : $"{r.BankCode} · {r.BranchName}");
+
+    /// <summary>Bank staff need a bank (and, if any, one of its branches); nobody else may have one.</summary>
+    private async Task<Error?> CheckBankAsync(SaveUserRequest r, CancellationToken ct)
+    {
+        if (r.Role != Roles.BankUser)
+            return r.BankId is null && r.BranchId is null ? null : Error.Validation("Only Bank Users are linked to a bank.", "bankId");
+        if (r.BankId is not { } bankId) return Error.Validation("Choose the bank this user works for.", "bankId");
+        if (!await db.Set<Bank>().AnyAsync(b => b.Id == bankId, ct)) return Error.Validation("Choose an existing bank.", "bankId");
+        if (r.BranchId is { } branchId && !await db.Set<BankBranch>().AnyAsync(b => b.Id == branchId && b.BankId == bankId, ct))
+            return Error.Validation("That branch belongs to another bank.", "branchId");
+        return null;
+    }
+
+    private async Task<Row> RowAsync(AppUser user, string role, CancellationToken ct) =>
+        await Rows().AsNoTracking().FirstOrDefaultAsync(r => r.User.Id == user.Id, ct) ?? new Row { User = user, Role = role };
 
     public async Task<PagedResult<UserListItem>> ListAsync(UserQuery query, CancellationToken ct = default)
     {
@@ -94,6 +115,7 @@ public sealed class UserAdminService(
         var email = request.Email.Trim();
         if (await users.FindByEmailAsync(email) is not null)
             return Error.Conflict("A user with this email already exists.", "email");
+        if (await CheckBankAsync(request, ct) is { } bankError) return bankError;
 
         var user = new AppUser
         {
@@ -104,6 +126,8 @@ public sealed class UserAdminService(
             PhoneNumber = Clean(request.Phone),
             RegistrationNo = Clean(request.RegistrationNo),
             Status = request.Status,
+            BankId = request.BankId,
+            BranchId = request.BankId is null ? null : request.BranchId,
             MustChangePassword = true,
             CreatedAt = clock.GetUtcNow(),
         };
@@ -119,7 +143,7 @@ public sealed class UserAdminService(
             return IdentityError(roleAdded);
         }
 
-        return new TemporaryPasswordResponse(ToItem(new Row { User = user, Role = request.Role }), password);
+        return new TemporaryPasswordResponse(ToItem(await RowAsync(user, request.Role, ct)), password);
     }
 
     public async Task<Result<UserListItem>> UpdateAsync(Guid id, SaveUserRequest request, CancellationToken ct = default)
@@ -139,6 +163,7 @@ public sealed class UserAdminService(
                          (request.Role != Roles.Admin || request.Status == UserStatus.Inactive);
         if (losesAdmin && await CountOtherActiveAdminsAsync(id, ct) == 0)
             return Error.Conflict("At least one active Admin is required.");
+        if (await CheckBankAsync(request, ct) is { } bankError) return bankError;
 
         var email = request.Email.Trim();
         if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
@@ -153,6 +178,10 @@ public sealed class UserAdminService(
         user.PhoneNumber = Clean(request.Phone);
         user.RegistrationNo = Clean(request.RegistrationNo);
         user.Status = request.Status;
+        // Moving someone into or out of a bank changes what they may see, so their open sessions end.
+        var scopeChanged = user.BankId != request.BankId || user.BranchId != (request.BankId is null ? null : request.BranchId);
+        user.BankId = request.BankId;
+        user.BranchId = request.BankId is null ? null : request.BranchId;
 
         var updated = await users.UpdateAsync(user);
         if (!updated.Succeeded) return IdentityError(updated);
@@ -164,8 +193,9 @@ public sealed class UserAdminService(
             if (!added.Succeeded) return IdentityError(added);
         }
 
+        if (scopeChanged) await users.UpdateSecurityStampAsync(user);
         accessCache.Invalidate(id);
-        return ToItem(new Row { User = user, Role = request.Role });
+        return ToItem(await RowAsync(user, request.Role, ct));
     }
 
     public async Task<Result<TemporaryPasswordResponse>> ResetPasswordAsync(Guid id, CancellationToken ct = default)

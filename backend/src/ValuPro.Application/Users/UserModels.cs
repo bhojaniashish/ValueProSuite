@@ -11,7 +11,11 @@ public sealed record UserListItem(
     string Role,
     UserStatus Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    Guid? BankId = null,
+    Guid? BranchId = null,
+    /// <summary>"SBI" or "SBI · Surendranagar Main Branch", for bank staff.</summary>
+    string? BankLabel = null);
 
 public sealed record UserQuery(
     string? Search = null,
@@ -30,7 +34,11 @@ public sealed record SaveUserRequest(
     string? Phone,
     string? RegistrationNo,
     string Role,
-    UserStatus Status);
+    UserStatus Status,
+    /// <summary>Required for the Bank User role, and only for it.</summary>
+    Guid? BankId = null,
+    /// <summary>Limits a bank user to one branch; empty means the whole bank.</summary>
+    Guid? BranchId = null);
 
 /// <summary>Returned once when a user is created or their password is reset. Never stored in plain text.</summary>
 public sealed record TemporaryPasswordResponse(UserListItem User, string TemporaryPassword);
