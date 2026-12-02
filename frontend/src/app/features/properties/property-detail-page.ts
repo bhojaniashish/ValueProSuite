@@ -51,9 +51,14 @@ import { PropertyFormDialog } from './property-form-dialog';
             <div><dt>Longitude</dt><dd class="tnum">{{ d.property.longitude ?? '—' }}</dd></div>
             @if (d.property.remarks) { <div class="wide"><dt>Remarks</dt><dd>{{ d.property.remarks }}</dd></div> }
           </dl>
-          <a class="btn btn-soft btn-sm map" [href]="maps()" target="_blank" rel="noopener">
-            <i class="fa-solid fa-map-location-dot"></i> {{ d.property.latitude != null ? 'Locate on Google Maps' : 'Search address on Google Maps' }}
-          </a>
+          <div class="map">
+            <a class="btn btn-soft btn-sm" routerLink="/gis" [queryParams]="{ property: d.property.id }">
+              <i class="fa-solid fa-map"></i> {{ d.property.latitude != null ? 'Show on GIS map' : 'Place on GIS map' }}
+            </a>
+            <a class="btn btn-ghost btn-sm" [href]="maps()" target="_blank" rel="noopener">
+              <i class="fa-solid fa-map-location-dot"></i> {{ d.property.latitude != null ? 'Google Maps' : 'Search address on Google Maps' }}
+            </a>
+          </div>
         </div>
         <div class="card card-pad">
           <h3>Valuation history <span class="muted small">· {{ d.assignments.length }}</span></h3>
@@ -95,7 +100,7 @@ import { PropertyFormDialog } from './property-form-dialog';
     dl .wide { grid-column: 1 / -1; }
     dt { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
     dd { margin: 3px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-    .map { margin-top: 16px; }
+    .map { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .confirm { margin: 0; line-height: 1.55; }
   `,
 })

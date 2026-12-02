@@ -269,3 +269,6 @@ dd {
   margin: 0;
   line-height: 1.55;
 }
+
+.maplink { margin-left: 8px; color: var(--muted); }
+.maplink:hover { color: var(--brand); }

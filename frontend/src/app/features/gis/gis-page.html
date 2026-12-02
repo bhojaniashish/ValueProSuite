@@ -1,0 +1,212 @@
+<div class="page-head">
+  <div>
+    <h2>GIS Map</h2>
+    <p>Every property with a saved location, where inspectors stood at site, and past valuations nearby.</p>
+  </div>
+  <div class="head-acts">
+    <div class="seg" role="group" aria-label="Show">
+      <button type="button" [class.on]="show() === 'All'" [attr.aria-pressed]="show() === 'All'" (click)="setShow('All')">All</button>
+      <button type="button" [class.on]="show() === 'Open'" [attr.aria-pressed]="show() === 'Open'" (click)="setShow('Open')">In progress</button>
+      <button type="button" [class.on]="show() === 'Done'" [attr.aria-pressed]="show() === 'Done'" (click)="setShow('Done')">Submitted</button>
+      <button type="button" [class.on]="show() === 'NoCase'" [attr.aria-pressed]="show() === 'NoCase'" (click)="setShow('NoCase')">No case</button>
+    </div>
+  </div>
+</div>
+
+<section class="card filters">
+  <div class="fld grow">
+    <input id="gsearch" type="search" aria-label="Search" placeholder="Property code, owner, address or case no." [(ngModel)]="search" (ngModelChange)="searchChanged()" />
+  </div>
+  <div class="fld">
+    <select id="gbank" aria-label="Bank" [(ngModel)]="bankId" (ngModelChange)="load()">
+      <option [ngValue]="null">All banks</option>
+      @for (b of data()?.banks ?? []; track b.id) { <option [ngValue]="b.id">{{ b.code }} · {{ b.name }}</option> }
+    </select>
+  </div>
+  <div class="fld">
+    <select id="gvaluer" aria-label="Valuer" [(ngModel)]="valuerId" (ngModelChange)="load()">
+      <option [ngValue]="null">All valuers</option>
+      @for (v of data()?.valuers ?? []; track v.id) { <option [ngValue]="v.id">{{ v.name }}</option> }
+    </select>
+  </div>
+  <div class="fld">
+    <select id="gtype" aria-label="Property type" [(ngModel)]="type" (ngModelChange)="load()">
+      <option [ngValue]="null">All property types</option>
+      @for (t of types; track t.value) { <option [ngValue]="t.value">{{ t.label }}</option> }
+    </select>
+  </div>
+  <label class="inline">
+    <span class="switch"><input type="checkbox" [checked]="showFixes()" (change)="toggleFixes()" /><span class="track"></span></span>
+    Site captures
+  </label>
+</section>
+
+@if (error(); as e) { <p class="alert-inline">{{ e }}</p> }
+
+<div class="layout">
+  <section class="card mapcard" [class.placing]="!!placing()">
+    <div #mapEl class="map" role="region" aria-label="Property map"></div>
+
+    @if (placing(); as pl) {
+      <div class="placebar" role="status">
+        <i class="fa-solid fa-location-dot"></i>
+        <span>
+          @if (dropped()) { Drag the pin to the exact spot for <b>{{ pl.code }}</b>, then save. }
+          @else { Click on the map where <b>{{ pl.code }}</b> is, or use your location. }
+        </span>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="cancelPlacing()">Cancel</button>
+        <button class="btn btn-pri btn-sm" type="button" [disabled]="!dropped() || saving()" (click)="savePlace()">
+          <i class="fa-solid" [class]="saving() ? 'fa-spinner fa-spin' : 'fa-check'"></i> Save
+        </button>
+      </div>
+    }
+
+    <div class="tools">
+      <button class="tool" type="button" title="Show all properties" aria-label="Show all properties" (click)="zoomToAll()"><i class="fa-solid fa-expand"></i></button>
+      <button class="tool" type="button" title="My location" aria-label="My location" [disabled]="locating()" (click)="locateMe()">
+        <i class="fa-solid" [class]="locating() ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'"></i>
+      </button>
+    </div>
+
+    <div class="legend" aria-label="Legend">
+      @for (p of pins; track p.state) { <span><i class="dot" [style.background]="p.color"></i>{{ p.label }}</span> }
+      <span><i class="dot ring" [style.border-color]="overdueColor"></i>Overdue</span>
+      @if (showFixes()) { <span><i class="dot fix"></i>Captured at site</span> }
+    </div>
+
+    @if (loading()) { <span class="busy"><i class="fa-solid fa-spinner fa-spin"></i> Loading</span> }
+    @if (mapError(); as e) { <div class="map-err"><i class="fa-solid fa-map"></i><span>{{ e }}</span></div> }
+  </section>
+
+  <aside class="side">
+    @if (selected(); as p) {
+      <section class="card pane">
+        <div class="pane-head">
+          <span class="ic" [style.color]="pinColor(p.state)"><i class="fa-solid" [class]="propertyType(p.type).icon"></i></span>
+          <div class="ttl">
+            <b>{{ p.code }}</b>
+            <span class="small muted">{{ propertyType(p.type).label }} · {{ p.ownerName }}</span>
+          </div>
+          <button class="btn btn-icon" type="button" aria-label="Close" (click)="clearSelection()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="addr small">{{ p.address }}{{ p.city ? ', ' + p.city : '' }}</p>
+
+        @if (p.latest; as c) {
+          <div class="case">
+            <div class="row">
+              <a class="num" [routerLink]="['/assignments', c.id]">{{ c.number }}</a>
+              <span class="chip" [style.background]="c.bankColor">{{ c.bankShortCode }}</span>
+              @if (c.caseType !== 'Valuation') { <span class="badge b-purple">{{ caseTypeLabel(c.caseType) }}</span> }
+            </div>
+            <span class="badge" [class]="statusMeta(c.status).badge"><i class="fa-solid" [class]="statusMeta(c.status).icon"></i> {{ statusMeta(c.status).label }}</span>
+            <dl>
+              <dt>Valuer</dt><dd>{{ c.valuerName }}</dd>
+              @if (p.state === 'open') { <dt>Due</dt><dd [class.late]="c.overdue">{{ dueText(c.dueDate) }}@if (c.overdue) { · overdue }</dd> }
+              @if (c.fairMarketValue != null) { <dt>Market value</dt><dd><b>{{ short(c.fairMarketValue) }}</b> <span class="muted">({{ date(c.valuedAt) }})</span></dd> }
+              @if (p.caseCount > 1) { <dt>Cases</dt><dd>{{ p.caseCount }} on this property</dd> }
+            </dl>
+          </div>
+        } @else {
+          <p class="small muted">No case on this property yet.</p>
+        }
+
+        @for (f of selectedFixes(); track f.assignmentId) {
+          <p class="fix small" [class.far]="f.far">
+            <i class="fa-solid" [class]="f.far ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
+            {{ f.number }}: captured at site @if (f.distanceMetres != null) { {{ distance(f.distanceMetres) }} from the saved location }
+          </p>
+        }
+
+        <div class="acts">
+          @if (p.latest) { <a class="btn btn-pri btn-sm" [routerLink]="['/assignments', p.latest.id]"><i class="fa-solid fa-folder-open"></i> Open case</a> }
+          <a class="btn btn-ghost btn-sm" [routerLink]="['/properties', p.id]"><i class="fa-solid fa-house"></i> Property</a>
+          <a class="btn btn-ghost btn-sm" [href]="directions(p)" target="_blank" rel="noopener"><i class="fa-solid fa-route"></i> Directions</a>
+          @if (data()?.canPlace) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="startPlacing(p.id, p.code, true)"><i class="fa-solid fa-arrows-up-down-left-right"></i> Move pin</button>
+          }
+        </div>
+      </section>
+
+      @if (data()?.showsValues) {
+        <section class="card pane">
+          <div class="near-head">
+            <h3>Valued nearby</h3>
+            <div class="seg sm" role="group" aria-label="Radius">
+              @for (r of radii; track r) {
+                <button type="button" [class.on]="radius() === r" [attr.aria-pressed]="radius() === r" (click)="setRadius(r)">{{ r }} km</button>
+              }
+            </div>
+          </div>
+          <label class="inline small">
+            <span class="switch"><input type="checkbox" [checked]="sameType()" (change)="toggleSameType()" /><span class="track"></span></span>
+            Only {{ propertyType(p.type).label.toLowerCase() }}s
+          </label>
+          @if (nearbyLoading() && !nearby()) {
+            <p class="small muted"><i class="fa-solid fa-spinner fa-spin"></i> Looking around…</p>
+          } @else if (nearby(); as n) {
+            @if (n.items.length) {
+              @if (n.medianRatePerSqFt != null) {
+                <div class="median"><span class="small muted">Median rate</span><b>{{ rate(n.medianRatePerSqFt) }}<span class="small muted"> /sq.ft</span></b></div>
+              }
+              <ul class="comps">
+                @for (c of n.items; track c.assignmentId) {
+                  <li>
+                    <button type="button" (click)="openComparable(c)">
+                      <span class="l">
+                        <b>{{ c.code }}</b> <span class="small muted">{{ propertyType(c.type).label }} · {{ distance(c.distanceMetres) }}</span>
+                        <span class="small muted">{{ c.number }} · {{ date(c.valuedAt) }}</span>
+                      </span>
+                      <span class="r">
+                        <b>{{ short(c.fairMarketValue) }}</b>
+                        @if (c.ratePerSqFt != null) { <span class="small muted">{{ rate(c.ratePerSqFt) }}/sq.ft {{ c.areaBasis }}</span> }
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="small muted">No other valuations within {{ n.radiusKm }} km.</p>
+            }
+          }
+        </section>
+      }
+    } @else {
+      <section class="card pane">
+        <h3>On the map</h3>
+        <div class="stats">
+          @for (s of pins; track s.state) {
+            <div><i class="dot" [style.background]="s.color"></i><span>{{ s.label }}</span><b>{{ counts()[s.state] }}</b></div>
+          }
+          <div><i class="dot ring" [style.border-color]="overdueColor"></i><span>Overdue</span><b [class.late]="counts().overdue > 0">{{ counts().overdue }}</b></div>
+          <div><i class="dot fix"></i><span>Captured far from the property</span><b [class.late]="counts().far > 0">{{ counts().far }}</b></div>
+        </div>
+        <p class="small muted hint">Click a pin to see its case, where it was inspected from, and valuations nearby.</p>
+      </section>
+
+      @if (data(); as d) {
+        @if (d.unmappedTotal) {
+          <section class="card pane">
+            <h3>Not on the map yet <span class="badge b-warn">{{ d.unmappedTotal }}</span></h3>
+            <p class="small muted">These properties have no saved location.@if (d.canPlace) { Place each one by clicking the map. }</p>
+            <ul class="unmapped">
+              @for (u of d.unmapped; track u.id) {
+                <li [class.on]="placing()?.id === u.id">
+                  <span class="l">
+                    <b>{{ u.code }}</b> <span class="small muted">{{ propertyType(u.type).label }}</span>
+                    <span class="small muted ellipsis">{{ u.ownerName }} · {{ u.address }}</span>
+                  </span>
+                  @if (d.canPlace) {
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="startPlacing(u.id, u.code, false)"><i class="fa-solid fa-map-pin"></i> Place</button>
+                  } @else {
+                    <a class="btn btn-ghost btn-sm" [routerLink]="['/properties', u.id]">View</a>
+                  }
+                </li>
+              }
+            </ul>
+            @if (d.unmappedTotal > d.unmapped.length) { <p class="small muted">Showing the newest {{ d.unmapped.length }}. Search to find others.</p> }
+          </section>
+        }
+      }
+    }
+  </aside>
+</div>

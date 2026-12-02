@@ -136,6 +136,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Billing.IBillingService, Billing.BillingService>();
         services.AddScoped<Application.Dashboard.IDashboardService, Dashboard.DashboardService>();
         services.AddScoped<Application.Calendar.ICalendarService, Calendar.CalendarService>();
+        services.AddScoped<Application.Gis.IGisService, Gis.GisService>();
         services.AddScoped<Application.Notifications.INotificationService, Notifications.NotificationService>();
         services.AddScoped<Application.Notifications.INotificationJobs, Notifications.NotificationJobs>();
         services.AddHostedService<Notifications.NotificationWorker>();
