@@ -6,12 +6,12 @@
       @case ('location') {
         <div class="fld" [class.invalid]="problem('locality')">
           <label for="r-loc">Locality <span class="req">*</span></label>
-          <input id="r-loc" name="locality" [(ngModel)]="m.locality" placeholder="Vesu" />
+          <input id="r-loc" name="locality" [(ngModel)]="m.locality" placeholder="Dudhrej Road" />
           @if (problem('locality')) { <span class="err">{{ problem('locality') }}</span> }
         </div>
         <div class="fld" [class.invalid]="problem('city')">
           <label for="r-city">City <span class="req">*</span></label>
-          <input id="r-city" name="city" [(ngModel)]="m.city" placeholder="Surat" list="r-cities" />
+          <input id="r-city" name="city" [(ngModel)]="m.city" placeholder="Surendranagar" list="r-cities" />
           <datalist id="r-cities">@for (c of cities(); track c) { <option [value]="c"></option> }</datalist>
           @if (problem('city')) { <span class="err">{{ problem('city') }}</span> }
         </div>
@@ -47,13 +47,13 @@
         </div>
         <div class="fld" [class.invalid]="problem('city')">
           <label for="c-city">City / District <span class="req">*</span></label>
-          <input id="c-city" name="city" [(ngModel)]="m.city" placeholder="Surat" list="c-cities" />
+          <input id="c-city" name="city" [(ngModel)]="m.city" placeholder="Surendranagar" list="c-cities" />
           <datalist id="c-cities">@for (c of cities(); track c) { <option [value]="c"></option> }</datalist>
           @if (problem('city')) { <span class="err">{{ problem('city') }}</span> }
         </div>
         <div class="fld" [class.invalid]="problem('locality')">
           <label for="c-loc">Locality / Village <span class="req">*</span></label>
-          <input id="c-loc" name="locality" [(ngModel)]="m.locality" placeholder="Vesu" />
+          <input id="c-loc" name="locality" [(ngModel)]="m.locality" placeholder="Dudhrej Road" />
           @if (problem('locality')) { <span class="err">{{ problem('locality') }}</span> }
         </div>
         <div class="fld" [class.invalid]="problem('residential')">

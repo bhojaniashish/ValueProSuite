@@ -40,7 +40,7 @@ import { CompanySettings, INDIAN_STATES, SettingsApi } from './settings.api';
         </div>
         <div class="fld col-2">
           <label for="addr">Office Address</label>
-          <textarea id="addr" rows="3" formControlName="address" placeholder="301, Silver Business Hub, Adajan Road, Surat - 395009"></textarea>
+          <textarea id="addr" rows="3" formControlName="address" placeholder="301, Shivalik Business Hub, Dudhrej Road, Surendranagar - 363001"></textarea>
         </div>
         <div class="fld">
           <label for="state">State</label>

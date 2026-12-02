@@ -49,6 +49,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/account/my-signature').then((m) => m.MySignaturePage),
       },
       {
+        path: 'notifications',
+        title: 'Notifications · ValuPro',
+        loadComponent: () => import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),
+      },
+      {
         path: 'change-password',
         title: 'Change password · ValuPro',
         loadComponent: () => import('./features/account/change-password').then((m) => m.ChangePassword),

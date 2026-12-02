@@ -112,7 +112,7 @@
             @switch (step()) {
               <!-- ============ VISIT ============ -->
               @case ('visit') {
-                <div class="gps" [class.far]="far()">
+                <div class="gps" [class.is-far]="far()">
                   <div class="gps-main">
                     <span class="gps-ic"><i class="fa-solid fa-location-crosshairs"></i></span>
                     @if (location(); as l) {

@@ -5,10 +5,11 @@ import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { BrandingService } from '../core/branding/branding.service';
 import { NAVIGATION } from './navigation';
+import { NotificationBell } from './notification-bell';
 
 @Component({
   selector: 'vp-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -53,6 +54,7 @@ export class Shell {
     const path = this.url().split(/[/?#]/)[1];
     if (path === 'change-password') return 'Change password';
     if (path === 'account') return 'My signature';
+    if (path === 'notifications') return 'Notifications';
     return NAVIGATION.flatMap((g) => g.items).find((i) => i.path === path)?.label ?? 'ValuPro';
   });
 

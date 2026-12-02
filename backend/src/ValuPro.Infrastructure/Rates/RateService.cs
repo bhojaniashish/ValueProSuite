@@ -273,10 +273,10 @@ public sealed class RateService(
     public string Template(RateKind kind) => kind switch
     {
         RateKind.Location => "Locality,City,State,Zone,Min Rate,Max Rate,Effective From,Source\n" +
-                             "Vesu,Surat,Gujarat,Residential,6500,9200,2026-04-01,Broker survey Apr 2026\n" +
+                             "Dudhrej Road,Surendranagar,Gujarat,Residential,3600,5200,2026-04-01,Broker survey Apr 2026\n" +
                              "Bodakdev,Ahmedabad,Gujarat,Commercial,12000,18000,2026-04-01,\n",
         RateKind.Circle => "State,Scheme,City,Locality,Residential,Commercial,Open Land,Effective From,Reference\n" +
-                           "Gujarat,Jantri,Surat,Vesu,52000,78000,,2026-04-01,Jantri 2026\n" +
+                           "Gujarat,Jantri,Surendranagar,Dudhrej Road,14500,21000,9800,2026-04-01,Jantri 2026\n" +
                            "Maharashtra,Ready Reckoner,Mumbai,Kandivali,115000,168000,,2026-04-01,ASR 2026-27\n",
         _ => "Construction Type,Unit,CPWD,PWD,Bank,Effective From,Remarks\n" +
              "RCC Framed - Standard,sq.ft,1850,1750,1700,2026-04-01,\n" +

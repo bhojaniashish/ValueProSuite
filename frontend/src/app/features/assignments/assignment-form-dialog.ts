@@ -89,7 +89,7 @@ export function todayIso(offsetDays = 0): string {
               [search]="searchProperties" hint="No matching property. The description will be used as typed."
               [(text)]="propertyText" [(pickedId)]="propertyId" />
             @if (bad('propertySummary')) { <span class="err">{{ server()['propertySummary'] ?? 'Describe or pick the property.' }}</span> }
-            @else { <span class="hint">{{ propertyId() ? 'Linked to the property register.' : 'e.g. "Residential Flat, Vesu, Surat" — or pick one from Properties.' }}</span> }
+            @else { <span class="hint">{{ propertyId() ? 'Linked to the property register.' : 'e.g. "Bungalow, Dudhrej Road, Surendranagar" — or pick one from Properties.' }}</span> }
           </div>
 
           @if (v().caseType !== 'Valuation') {

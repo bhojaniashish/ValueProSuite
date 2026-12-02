@@ -18,7 +18,7 @@ import { CalendarApi, CalendarItem, ENTRY_KINDS, EntryKind, SaveEntry } from './
       <div class="grid">
         <div class="fld col-2" [class.invalid]="!!errors()['title']">
           <label for="etitle">What <span class="req">*</span></label>
-          <input id="etitle" maxlength="160" [(ngModel)]="f.title" placeholder="e.g. Chase HDFC Vesu for the sale deed copy" />
+          <input id="etitle" maxlength="160" [(ngModel)]="f.title" placeholder="e.g. Chase HDFC Surendranagar for the sale deed copy" />
           @if (errors()['title']) { <span class="err">{{ errors()['title'] }}</span> }
         </div>
         <div class="fld col-2">

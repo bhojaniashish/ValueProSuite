@@ -44,9 +44,11 @@ public static class DependencyInjection
 
         // Database
         services.AddScoped<AuditingInterceptor>();
+        services.AddScoped<Notifications.NotificationInterceptor>();
+        // Alerts are raised first so the audit step stamps their tenant like any other new row.
         services.AddDbContext<AppDbContext>((sp, options) => options
             .UseSqlServer(config.GetConnectionString("Default"), sql => sql.EnableRetryOnFailure())
-            .AddInterceptors(sp.GetRequiredService<AuditingInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<Notifications.NotificationInterceptor>(), sp.GetRequiredService<AuditingInterceptor>()));
 
         // Identity (no cookies: the API issues JWTs)
         services.AddIdentityCore<AppUser>(o =>
@@ -134,6 +136,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Billing.IBillingService, Billing.BillingService>();
         services.AddScoped<Application.Dashboard.IDashboardService, Dashboard.DashboardService>();
         services.AddScoped<Application.Calendar.ICalendarService, Calendar.CalendarService>();
+        services.AddScoped<Application.Notifications.INotificationService, Notifications.NotificationService>();
+        services.AddScoped<Application.Notifications.INotificationJobs, Notifications.NotificationJobs>();
+        services.AddHostedService<Notifications.NotificationWorker>();
 
         return services;
     }

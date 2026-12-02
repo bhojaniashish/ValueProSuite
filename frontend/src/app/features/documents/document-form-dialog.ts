@@ -46,7 +46,7 @@ import { Availability, AVAILABILITY, CaseDocument, DOC_TYPES, docMeta, Documents
           </div>
           <div class="fld">
             <label for="d-by">Issued / registered by</label>
-            <input id="d-by" name="issuedBy" [(ngModel)]="m.issuedBy" placeholder="Sub-registrar, Surat-2" />
+            <input id="d-by" name="issuedBy" [(ngModel)]="m.issuedBy" placeholder="Sub-registrar, Surendranagar" />
           </div>
           <div class="fld" [class.invalid]="problem('validUntil')">
             <label for="d-till">Valid until <span class="hint">(if it expires)</span></label>

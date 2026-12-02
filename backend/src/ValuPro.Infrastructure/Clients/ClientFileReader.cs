@@ -94,7 +94,7 @@ public static class ClientFileReader
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(',', Columns));
         sb.AppendLine("Individual,Suresh Agarwal,98250 41201,suresh@example.com,,AGRPS4521K,\"12, Satellite Road\",Ahmedabad,Gujarat,380015,Home loan applicant");
-        sb.AppendLine("Builder,Shree Balaji Developers,90991 23456,info@example.com,24AABCS1429N1Z5,AABCS1429N,\"B-301, Adajan\",Surat,Gujarat,395007,");
+        sb.AppendLine("Builder,Shree Balaji Developers,90991 23456,info@example.com,24AABCS1429N1Z5,AABCS1429N,\"B-301, Dudhrej Road\",Surendranagar,Gujarat,363001,");
         return sb.ToString();
     }
 

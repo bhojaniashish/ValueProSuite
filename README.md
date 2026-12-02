@@ -3,7 +3,7 @@
 Property valuation management for valuation firms: assignments, site inspection, valuation, reports and billing.
 .NET 10 API + Angular 22 frontend, hosted on Azure. Built in phases. See the *ValuPro Development Plan* doc.
 
-**Status: Phase 4 in progress** (Phases 0–3 done; Billing, Dashboard and Calendar built). Done: Phase 0 foundation (sign-in, tenant-ready data layer, app shell) and
+**Status: Phase 4 in progress** (Phases 0–3 done; Billing, Dashboard, Calendar and Notifications built). Done: Phase 0 foundation (sign-in, tenant-ready data layer, app shell) and
 **User Management**: user list with search/filters/paging, add/edit with status (Active / On Leave / Inactive),
 temporary passwords with forced change at first sign-in, password reset, and the editable role × module
 permission matrix. **Settings**: company profile, branding (logo, report watermark, colours that restyle the
@@ -59,6 +59,11 @@ Every figure links to the filtered assignment or billing list. Users without the
 **Calendar** (Phase 4): site visits, report due dates, payments due (billing users) and hand-made follow-ups, reminders
 and meetings, in month, week and list views, for everyone or just you. Book a visit for a new case (it moves to Site Visit
 Scheduled) or move a booked one, from a dialog or by dragging it to another day; moves are logged on the case timeline.
+
+**Notifications** (Phase 4): a bell with alerts when a case is assigned to you, sent back, ready for your review,
+approved, cancelled or reopened, when someone books your site visit or adds a follow-up for you; each morning, alerts for
+today's visits, overdue cases, overdue payments (billing managers) and today's follow-ups. Email: instant alerts and a
+morning summary, each switchable per person under Notifications. Set `App:WebUrl` so emails link back to the app.
 Other sidebar modules show which phase builds them.
 
 ## Site inspection rules
@@ -262,6 +267,6 @@ Before the first deploy:
 - With several API instances, an access change can take up to 60 s to reach the other instances (in-memory cache).
 - Email addresses are unique across all tenants (fine for one firm; revisit for SaaS).
 - Temporary passwords are handed over by the admin; emailing them automatically is still to do (SMTP is now configurable).
-- SMS settings are stored but nothing is sent yet; delivery comes with notifications in Phase 4.
+- SMS settings are stored but nothing is sent yet (notifications go in the app and by email).
 - SMTP password and SMS API key are encrypted with ASP.NET Data Protection. App Service keeps the key ring for
   you; if the keys are ever lost, the secrets read as "not set" and need re-entering.

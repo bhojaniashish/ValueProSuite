@@ -78,7 +78,7 @@ export class ReportEmailDialog implements OnInit {
     return text.trim().length > 0 && text.split(/[\s,;]+/).some((p) => p && !EMAIL.test(p));
   }
 
-  /** "Vesu" → "Vesu branch"; "Vesu Branch" stays as it is. */
+  /** "Wadhwan" → "Wadhwan branch"; "Wadhwan Branch" stays as it is. */
   protected branch(name: string): string {
     return /branch/i.test(name) ? name : `${name} branch`;
   }

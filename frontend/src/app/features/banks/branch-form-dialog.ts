@@ -17,7 +17,7 @@ const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
         @if (error()) { <div class="alert-inline danger col-2"><i class="fa-solid fa-circle-exclamation"></i> {{ error() }}</div> }
         <div class="fld col-2" [class.invalid]="bad('name')">
           <label for="brname">Branch Name <span class="req">*</span></label>
-          <input id="brname" formControlName="name" placeholder="Vesu Branch" />
+          <input id="brname" formControlName="name" placeholder="Surendranagar Branch" />
           @if (bad('name')) { <span class="err">{{ server()['name'] ?? 'Enter the branch name.' }}</span> }
         </div>
         <div class="fld" [class.invalid]="bad('ifsc')">
@@ -27,7 +27,7 @@ const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
         </div>
         <div class="fld">
           <label for="city">City</label>
-          <input id="city" formControlName="city" placeholder="Surat" />
+          <input id="city" formControlName="city" placeholder="Surendranagar" />
         </div>
         <div class="fld">
           <label for="state">State</label>
@@ -52,7 +52,7 @@ const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
         </div>
         <div class="fld col-2">
           <label for="baddr">Address</label>
-          <input id="baddr" formControlName="address" placeholder="Ground Floor, VR Mall Road, Vesu" />
+          <input id="baddr" formControlName="address" placeholder="Ground Floor, Mehta Market, Station Road" />
         </div>
         <label class="check col-2"><input type="checkbox" formControlName="isActive" /> Active — sends us valuation work</label>
       </form>

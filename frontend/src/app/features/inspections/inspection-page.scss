@@ -295,7 +295,8 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fafbfe;
-  &.far { border-color: var(--warn); background: var(--warn-soft); }
+  // not `.far`: that is Font Awesome's icon class and would turn the whole block into an icon
+  &.is-far { border-color: var(--warn); background: var(--warn-soft); }
   .gps-main {
     display: flex;
     flex-wrap: wrap;

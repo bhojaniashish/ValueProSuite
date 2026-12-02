@@ -59,9 +59,10 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseHsts();
+    // Not in development: the web dev server proxies /api to the http port, and a redirect to
+    // https there is cross-origin, so the browser drops the Authorization header (every call 401s).
+    app.UseHttpsRedirection();
 }
-
-app.UseHttpsRedirection();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();

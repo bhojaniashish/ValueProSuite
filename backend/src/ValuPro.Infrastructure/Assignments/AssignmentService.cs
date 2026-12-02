@@ -333,7 +333,7 @@ public sealed class AssignmentService(
         return [.. list.Select(p => new PropertyOption(p.Id, p.Code, Summary(p), p.OwnerName, p.Type))];
     }
 
-    /// <summary>"Residential Flat, Vesu, Surat" — used as the assignment's property line.</summary>
+    /// <summary>"Bungalow, Dudhrej Road, Surendranagar" — used as the assignment's property line.</summary>
     public static string Summary(Property p)
     {
         var type = System.Text.RegularExpressions.Regex.Replace(p.Type.ToString(), "(?<=[a-z])(?=[A-Z])", " ");

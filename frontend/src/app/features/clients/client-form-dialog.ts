@@ -147,7 +147,7 @@ export class ClientFormDialog implements OnInit {
 
   protected namePlaceholder(): string {
     return (
-      { Individual: 'Suresh Agarwal', Builder: 'Shree Balaji Developers', BankBranch: 'HDFC – Vesu Branch', Advocate: 'Adv. Mehul Trivedi' } as const
+      { Individual: 'Suresh Agarwal', Builder: 'Shree Balaji Developers', BankBranch: 'HDFC – Surendranagar Branch', Advocate: 'Adv. Mehul Trivedi' } as const
     )[this.form.controls.type.value];
   }
 

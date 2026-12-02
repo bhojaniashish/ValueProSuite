@@ -22,7 +22,7 @@ public static class ReportSamples
         data.Location.LocalityClass = "Middle class";
         data.Location.RoadWidthFt = 40;
         data.Location.RoadType = "Tar road";
-        data.Location.Landmark = "Near Vesu Char Rasta";
+        data.Location.Landmark = "Near Dudhrej Road Circle";
         data.Location.Amenities = ["School", "Hospital", "Market"];
         data.Location.Negatives = [];
         data.Boundaries.North = new Boundary { AsPerDocuments = "Road", AtSite = "40 ft road", Matches = true };
@@ -57,22 +57,22 @@ public static class ReportSamples
             Progress = stage ? new ProgressInput { EstimatedCost = 60_00_000, CompletionPercent = 60, PreviousPercent = 35, DisbursedSoFar = 16_80_000 } : null,
         };
         var photos = Enumerable.Range(1, 2).Select(i => new PhotoBlock(i, i == 1 ? "Front elevation" : "Living room", i == 1 ? "From the main road" : null,
-            new DateTimeOffset(today.ToDateTime(new TimeOnly(11, 0)), TimeSpan.FromHours(5.5)), 21.1702m, 72.7804m, Placeholders.Image(800, 600))).ToList();
+            new DateTimeOffset(today.ToDateTime(new TimeOnly(11, 0)), TimeSpan.FromHours(5.5)), 22.7362m, 71.6528m, Placeholders.Image(800, 600))).ToList();
 
         return new ReportModel(
             Draft: true, Version: 1, firm, "VAL/2026/0000", today, today, today.AddDays(-2),
-            "Sample Bank", "Vesu", "Vesu Main Road, Surat", "HL-26-0412", "Home loan", "Suresh Agarwal", "Suresh Agarwal",
-            PropertyType.ResidentialFlat, "A-902 Shanti Heights, Vesu, Surat 395007", null, "112", null, 21.1702m, 72.7804m,
+            "Sample Bank", "Surendranagar", "Station Road, Surendranagar", "HL-26-0412", "Home loan", "Suresh Agarwal", "Suresh Agarwal",
+            PropertyType.ResidentialFlat, "A-902 Shanti Heights, Dudhrej Road, Surendranagar 363001", null, "112", null, 22.7362m, 71.6528m,
             data, "Suresh Agarwal (Owner)",
             [
-                new DocumentRow("Sale deed", DocumentAvailability.OriginalSeen, "SRT-4412/2019", new DateOnly(2019, 6, 14), "Sub-registrar, Surat-2", null),
-                new DocumentRow("Approved plan", DocumentAvailability.CopyOnly, "SMC/BP/2017/221", new DateOnly(2017, 3, 2), "Surat Municipal Corporation", null),
+                new DocumentRow("Sale deed", DocumentAvailability.OriginalSeen, "SRN-4412/2019", new DateOnly(2019, 6, 14), "Sub-registrar, Surendranagar", null),
+                new DocumentRow("Approved plan", DocumentAvailability.CopyOnly, "SDN/BP/2017/221", new DateOnly(2017, 3, 2), "Surendranagar-Dudhrej Nagarpalika", null),
             ],
             input, ValuationCalculator.Calculate(input),
             photos, 4,
-            "The flat is well maintained and in a good residential locality. Rates are in line with recent sales in Vesu.",
+            "The flat is well maintained and in a good residential locality. Rates are in line with recent sales on Dudhrej Road.",
             declaration ?? ReportText.DefaultDeclaration(today.AddDays(-2).ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))),
-            "Surat", new SignerBlock("Valuer name", "RV/0000/00/0000", null, "Image"), null,
+            "Surendranagar", new SignerBlock("Valuer name", "RV/0000/00/0000", null, "Image"), null,
             stage ? CaseType.StageInspection : CaseType.Valuation, stage ? "VAL/2025/0999" : null, stage ? 35 : null, stage ? today.AddMonths(-3) : null,
             format, "PANEL/0000");
     }
