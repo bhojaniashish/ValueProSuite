@@ -32,6 +32,7 @@ public static class NotificationKinds
     public const string RequestAccepted = "request-accepted";
     public const string RequestDeclined = "request-declined";
     public const string ReportReady = "report-ready";
+    public const string CertificateExpiring = "dsc-expiring";
 
     /// <summary>Worth an email the moment it happens (if the person wants instant emails).</summary>
     public static readonly IReadOnlySet<string> Instant = new HashSet<string> { Assigned, Reviewer, Returned, Review, Approved, Cancelled, Entry, Request, RequestAccepted, RequestDeclined, ReportReady };

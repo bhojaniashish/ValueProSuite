@@ -7,10 +7,12 @@ import type { AssignmentStatus } from '../assignments/assignments.api';
 export type ReportKind = 'Draft' | 'Final';
 export type ReportStage = 'draft' | 'review' | 'done';
 
-export interface ReportCheck { key: 'inspection' | 'valuation' | 'documents' | 'photos' | 'signature'; label: string; ok: boolean; blocking: boolean; detail: string | null }
+export interface ReportCheck { key: 'inspection' | 'valuation' | 'documents' | 'photos' | 'signature' | 'dsc'; label: string; ok: boolean; blocking: boolean; detail: string | null }
 export interface ReportFileItem {
   id: string; number: number; kind: ReportKind; sizeBytes: number; generatedAt: string; generatedByName: string;
   fairMarketValue: number; signedByName: string | null; approvedByName: string | null;
+  /** 'Dsc' when the PDF also carries the signer's digital signature. */
+  signatureMethod: string | null; certificateName: string | null;
 }
 export interface ReportFields {
   reportDate: string | null; valuationDate: string | null; opinion: string | null; declaration: string;
@@ -53,6 +55,7 @@ export const CHECK_LINKS: Record<ReportCheck['key'], (id: string) => string> = {
   documents: (id) => `/documents/${id}`,
   photos: (id) => `/photos/${id}`,
   signature: () => '/account/signature',
+  dsc: () => '/account/signature',
 };
 
 @Injectable({ providedIn: 'root' })

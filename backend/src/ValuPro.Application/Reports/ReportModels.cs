@@ -23,7 +23,7 @@ public sealed record ReportListItem(
 public sealed record ReportCheck(string Key, string Label, bool Ok, bool Blocking, string? Detail);
 
 public sealed record ReportFileItem(Guid Id, int Number, ReportKind Kind, long SizeBytes, DateTimeOffset GeneratedAt, string GeneratedByName,
-    decimal FairMarketValue, string? SignedByName, string? ApprovedByName);
+    decimal FairMarketValue, string? SignedByName, string? ApprovedByName, string? SignatureMethod = null, string? CertificateName = null);
 
 public sealed record ReportFields(DateOnly? ReportDate, DateOnly? ValuationDate, string? Opinion, string Declaration, bool DeclarationIsStandard,
     string? Place, int PhotosPerPage);
@@ -89,7 +89,8 @@ public sealed record DocumentRow(string Name, DocumentAvailability Availability,
 
 public sealed record PhotoBlock(int Number, string Label, string? Caption, DateTimeOffset TakenAt, decimal? Latitude, decimal? Longitude, byte[] Image);
 
-public sealed record SignerBlock(string Name, string? RegistrationNo, byte[]? Signature, string Method);
+/// <summary>The signer as the report prints them. DigitallySignedBy is the certificate's name when the PDF carries a DSC signature.</summary>
+public sealed record SignerBlock(string Name, string? RegistrationNo, byte[]? Signature, string Method, string? DigitallySignedBy = null, string? CertificateIssuer = null);
 
 /// <summary>Everything a report template needs, already gathered and formatted where it matters.</summary>
 public sealed record ReportModel(

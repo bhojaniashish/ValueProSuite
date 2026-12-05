@@ -244,6 +244,23 @@ public class NotificationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Morning_run_reminds_valuers_to_renew_their_DSC()
+    {
+        ValuPro.Domain.Signatures.SigningCertificate Cert(Guid user, DateTimeOffset validTo) => new()
+        {
+            UserId = user, BlobPath = "x", PasswordCipher = "x", CommonName = "C", Subject = "CN=C", Issuer = "CA", SerialNumber = "1", Thumbprint = "T",
+            ValidFrom = validTo.AddYears(-2), ValidTo = validTo,
+        };
+        Db.AddRange(Cert(_rahul, new DateTimeOffset(2026, 12, 3, 10, 0, 0, India)),   // 7 days left: remind
+                    Cert(_neha, new DateTimeOffset(2026, 12, 8, 10, 0, 0, India)));   // 12 days: not a reminder day
+        await Db.SaveChangesAsync();
+
+        await Jobs.RunDailyAsync();
+        var alert = (await AllAsync()).Single(n => n.Kind == NotificationKinds.CertificateExpiring);
+        Assert.Equal((_rahul, "Your digital signature certificate expires in 7 days", "/account/signature"), (alert.UserId, alert.Title, alert.Link));
+    }
+
+    [Fact]
     public async Task People_see_and_clear_only_their_own_alerts()
     {
         var a = NewCase("VAL/2026/0080", _rahul, _neha);

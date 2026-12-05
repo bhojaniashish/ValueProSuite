@@ -11,6 +11,7 @@ using ValuPro.Domain.Billing;
 using ValuPro.Domain.Calendar;
 using ValuPro.Domain.Notifications;
 using ValuPro.Domain.Security;
+using ValuPro.Domain.Signatures;
 using ValuPro.Domain.Tenancy;
 using ValuPro.Infrastructure.Persistence;
 
@@ -106,6 +107,19 @@ public sealed class NotificationJobs(AppDbContext db, IEmailSender email, IConfi
                 Add(u, NotificationKinds.InvoiceOverdue, $"{i.Number} payment overdue",
                     $"{i.BillToName}: ₹{(i.Total - i.Received - i.Tds).ToString("N0", InIndia)} was due {i.DueDate:dd MMM}.", $"/billing/{i.Id}", null,
                     $"invoice:{i.Id}:{i.DueDate:yyyyMMdd}");
+
+        // DSC renewal reminders 30, 7 and 1 day(s) before expiry, and on the day it lapses.
+        var soon = dayStart.AddDays(31);
+        var certs = await db.Set<SigningCertificate>().AsNoTracking().Where(c => c.ValidTo < soon && c.ValidTo >= dayStart.AddDays(-1)).ToListAsync(ct);
+        foreach (var c in certs)
+        {
+            var left = DateOnly.FromDateTime(c.ValidTo.ToOffset(India).DateTime).DayNumber - today.DayNumber;
+            if (left is not (30 or 7 or 1 or 0)) continue;
+            Add(c.UserId, NotificationKinds.CertificateExpiring,
+                left == 0 ? "Your digital signature certificate expires today" : $"Your digital signature certificate expires in {left} day{(left == 1 ? "" : "s")}",
+                $"{c.CommonName} · valid till {c.ValidTo.ToOffset(India):dd MMM yyyy}. Renew it with your certifying authority and upload the new .pfx; until then reports carry the signature image only.",
+                "/account/signature", null, $"dsc:{c.Id}:{left}");
+        }
 
         drafts = [.. drafts.Where(d => d.UserId != Guid.Empty)];
         var keys = drafts.Select(d => d.DedupeKey).ToList();

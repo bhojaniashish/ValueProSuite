@@ -4,17 +4,19 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { toProblem } from '../../core/api/problem';
 import { ToastService } from '../../core/ui/toast';
+import { MyCertificateCard } from './my-certificate';
 
 interface MySignature { hasSignature: boolean; updatedAt: string | null; fullName: string; registrationNo: string | null }
 
 /** Draw your signature with a finger or mouse (or upload a scan). It is printed on the reports you sign. */
 @Component({
   selector: 'vp-my-signature',
+  imports: [MyCertificateCard],
   template: `
     <div class="page-head">
       <div>
         <h2>My signature</h2>
-        <p>Printed above your name on the valuation reports you sign. Digital signatures (eSign / DSC) come later.</p>
+        <p>Printed above your name on the valuation reports you sign. Add your digital signature certificate (DSC) below to also sign the PDF digitally.</p>
       </div>
     </div>
 
@@ -54,6 +56,8 @@ interface MySignature { hasSignature: boolean; updatedAt: string | null; fullNam
         </div>
       </section>
     </div>
+
+    <vp-my-certificate />
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 16px; }

@@ -52,6 +52,9 @@ import { openBlob, PortalApi, PortalCaseDetail, PortalReport, portalStatus } fro
                     <div class="grow">
                       <b>Valuation report{{ x.reports.length > 1 ? ' #' + r.number : '' }}</b>
                       <span class="small muted block">{{ date(r.generatedAt) }}@if (r.signedByName) { · signed by {{ r.signedByName }} }</span>
+                      @if (r.digitallySignedBy) {
+                        <span class="small block dsc"><i class="fa-solid fa-certificate"></i> Digitally signed (DSC) by {{ r.digitallySignedBy }}: open in Adobe Reader to verify</span>
+                      }
                       @if (r.fairMarketValue) { <span class="small block">Fair market value <b class="tnum">{{ money(r.fairMarketValue) }}</b></span> }
                     </div>
                     <button class="btn btn-soft btn-sm" type="button" [disabled]="busy() === r.fileId" (click)="view(r)"><i class="fa-solid fa-eye"></i> View</button>
@@ -119,6 +122,7 @@ import { openBlob, PortalApi, PortalCaseDetail, PortalReport, portalStatus } fro
     .rep:last-child { border-bottom: 0; }
     .rep .ic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; font-size: 17px; }
     .grow { flex: 1; min-width: 0; }
+    .dsc { color: var(--ok); font-weight: 600; }
     .m0 { margin: 0; }
     .kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 14px; }
     .kv dt { color: var(--muted); }

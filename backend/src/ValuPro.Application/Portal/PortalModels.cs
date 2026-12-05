@@ -33,7 +33,9 @@ public sealed record PortalStep(AssignmentStatus Status, DateTimeOffset? At);
 /// <summary>A milestone on the case (created, visit booked, inspected, report sent…). Never internal notes.</summary>
 public sealed record PortalEvent(DateTimeOffset At, string Title);
 
-public sealed record PortalReport(Guid FileId, int Number, DateTimeOffset GeneratedAt, string? SignedByName, decimal FairMarketValue);
+public sealed record PortalReport(Guid FileId, int Number, DateTimeOffset GeneratedAt, string? SignedByName, decimal FairMarketValue,
+    /// <summary>The certificate name when the PDF carries a digital signature (DSC).</summary>
+    string? DigitallySignedBy = null);
 
 public sealed record PortalCaseDetail(
     PortalCaseItem Case, string? Purpose, string? RequestNumber, IReadOnlyList<PortalStep> Steps, IReadOnlyList<PortalEvent> Events,

@@ -477,6 +477,9 @@ public sealed class DefaultReportTemplate : IReportRenderer
                     else s.Item().Height(52).AlignRight().AlignBottom().Text(m.Draft ? "(signature on the final report)" : "").FontSize(8).FontColor(Muted);
                     s.Item().AlignRight().Text(m.Signer?.Name ?? "Valuer").Bold();
                     if (m.Signer?.RegistrationNo is { } reg) s.Item().AlignRight().Text($"Reg. No. {reg}").FontSize(8.5f);
+                    if (!m.Draft && m.Signer?.DigitallySignedBy is { } dsc)
+                        s.Item().AlignRight().Text($"Digitally signed by {dsc}" + (m.Signer.CertificateIssuer is { } iss ? $" ({iss})" : ""))
+                            .FontSize(7.5f).FontColor(Muted);
                     if (m.PanelCode is { } panel) s.Item().AlignRight().Text($"{m.BankName} panel no. {panel}").FontSize(8.5f);
                     s.Item().AlignRight().Text($"For {m.Firm.Name}").FontSize(8.5f).FontColor(Muted);
                     if (!m.Draft && m.ApprovedBy is { } a) s.Item().AlignRight().Text($"Reviewed by {a}").FontSize(7.5f).FontColor(Muted);

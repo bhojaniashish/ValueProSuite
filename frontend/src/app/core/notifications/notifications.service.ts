@@ -29,6 +29,7 @@ export const KIND_META: Record<string, { icon: string; badge: string }> = {
   'request-accepted': { icon: 'fa-circle-check', badge: 'b-ok' },
   'request-declined': { icon: 'fa-circle-xmark', badge: 'b-danger' },
   'report-ready': { icon: 'fa-file-signature', badge: 'b-ok' },
+  'dsc-expiring': { icon: 'fa-certificate', badge: 'b-warn' },
 };
 export const kindMeta = (k: string) => KIND_META[k] ?? { icon: 'fa-bell', badge: 'b-gray' };
 

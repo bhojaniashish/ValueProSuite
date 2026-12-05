@@ -94,6 +94,7 @@ public class ReportServiceTests : IAsyncLifetime
         services.AddDbContext<AppDbContext>((sp, o) => o.UseInMemoryDatabase(name).AddInterceptors(sp.GetRequiredService<AuditingInterceptor>()));
         services.AddIdentityCore<AppUser>().AddRoles<AppRole>().AddEntityFrameworkStores<AppDbContext>();
         services.AddScoped<ISignatureService, SignatureService>();
+        services.AddScoped<ICertificateService, CertificateService>();
         services.AddSingleton<IReportRenderer, DefaultReportTemplate>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IReportFormatService, ReportFormatService>();
@@ -240,6 +241,129 @@ public class ReportServiceTests : IAsyncLifetime
         Assert.False(done.CanEdit);
         Assert.Equal(ErrorKind.Forbidden, (await Svc.SaveAsync(id, new SaveReportRequest(null, null, "late", null, null, 4))).Error!.Kind);
     }
+
+    // ---------------- digital signature certificates (DSC) ----------------
+
+    private ICertificateService Certs => _scope.ServiceProvider.GetRequiredService<ICertificateService>();
+
+    /// <summary>A self-made document-signing certificate as a .pfx, valid around the test clock (26 Nov 2026).</summary>
+    private static byte[] Pfx(string name, string password, DateTimeOffset? from = null, DateTimeOffset? to = null, bool withKey = true)
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var req = new System.Security.Cryptography.X509Certificates.CertificateRequest($"CN={name}, O=Om Engineers, C=IN", rsa,
+            System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        req.CertificateExtensions.Add(new System.Security.Cryptography.X509Certificates.X509KeyUsageExtension(
+            System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.DigitalSignature | System.Security.Cryptography.X509Certificates.X509KeyUsageFlags.NonRepudiation, true));
+        using var cert = req.CreateSelfSigned(from ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), to ?? new DateTimeOffset(2027, 12, 31, 0, 0, 0, TimeSpan.Zero));
+        return withKey
+            ? cert.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pfx, password)
+            : new System.Security.Cryptography.X509Certificates.X509Certificate2Collection(
+                System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(cert.RawData))
+                .Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pkcs12, password)!; // the certificate alone, no key
+    }
+
+    private async Task<Result<MyCertificate>> UploadAsync(byte[] pfx, string? password)
+    {
+        var who = _me.UserId;
+        _me.UserId = _valuer; // the valuer uploads their own
+        try { return await Certs.SaveMineAsync(new MemoryStream(pfx), pfx.Length, password); }
+        finally { _me.UserId = who; }
+    }
+
+    /// <summary>Checks the PDF's signature over its byte range, as a PDF reader would, and returns the signer's subject.</summary>
+    private static string VerifyPdfSignature(byte[] pdf)
+    {
+        var text = System.Text.Encoding.Latin1.GetString(pdf);
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]");
+        Assert.True(m.Success, "No /ByteRange: the PDF is not signed.");
+        int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value), c = int.Parse(m.Groups[3].Value), d = int.Parse(m.Groups[4].Value);
+        Assert.Equal(pdf.Length, c + d); // covers the whole file
+        var signedBytes = pdf.AsSpan(a, b).ToArray().Concat(pdf.AsSpan(c, d).ToArray()).ToArray();
+        var hex = text.Substring(a + b + 1, c - (a + b) - 2).TrimEnd('0');
+        if (hex.Length % 2 == 1) hex += "0";
+        var cms = new System.Security.Cryptography.Pkcs.SignedCms(new System.Security.Cryptography.Pkcs.ContentInfo(signedBytes), detached: true);
+        cms.Decode(Convert.FromHexString(hex));
+        cms.CheckSignature(verifySignatureOnly: true); // throws if the content was changed
+        return cms.SignerInfos[0].Certificate!.Subject;
+    }
+
+    [Fact]
+    public async Task A_certificate_is_checked_on_upload_and_kept_encrypted()
+    {
+        var pfx = Pfx("SNEHA KULKARNI", "s3cret-pass");
+        Assert.Equal("password", (await UploadAsync(pfx, "wrong")).Error!.Field);
+        Assert.Contains("no private key", (await UploadAsync(Pfx("Sneha Kulkarni", "x", withKey: false), "x")).Error!.Message);
+        var expired = await UploadAsync(Pfx("Sneha Kulkarni", "x", new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 6, 30, 0, 0, 0, TimeSpan.Zero)), "x");
+        Assert.Contains("expired on 30 Jun 2026", expired.Error!.Message);
+        Assert.False(await Db.Set<ValuPro.Domain.Signatures.SigningCertificate>().AnyAsync());
+
+        var mine = (await UploadAsync(pfx, "s3cret-pass")).Value!;
+        Assert.True(mine.HasCertificate);
+        Assert.Equal("SNEHA KULKARNI", mine.CommonName);
+        Assert.True(mine.NameMatches);               // case and spacing don't matter
+        Assert.False(mine.Expired);
+        Assert.Equal(400, mine.DaysLeft);           // 26 Nov 2026 → 31 Dec 2027
+
+        var row = await Db.Set<ValuPro.Domain.Signatures.SigningCertificate>().SingleAsync();
+        Assert.DoesNotContain("s3cret-pass", row.PasswordCipher);
+        Assert.NotEqual(pfx, _files.Files[row.BlobPath]); // the .pfx is stored encrypted
+
+        // A new upload replaces the old one; removing it leaves none.
+        Assert.True((await UploadAsync(Pfx("Sneha Kulkarni", "p2"), "p2")).IsSuccess);
+        Assert.Equal(1, await Db.Set<ValuPro.Domain.Signatures.SigningCertificate>().CountAsync());
+        _me.UserId = _valuer;
+        Assert.False((await Certs.RemoveMineAsync()).Value!.HasCertificate);
+    }
+
+    [Fact]
+    public async Task Approving_with_a_DSC_on_file_digitally_signs_the_final_PDF()
+    {
+        var id = await CaseAsync(AssignmentStatus.QualityReview);
+        await GiveValuerASignatureAsync();
+        Assert.False((await Svc.GetAsync(id)).Value!.Checks.Single(c => c.Key == "dsc").Ok); // a reminder, not a block
+        Assert.True((await UploadAsync(Pfx("Sneha Kulkarni", "pw"), "pw")).IsSuccess);
+        var check = (await Svc.GetAsync(id)).Value!.Checks.Single(c => c.Key == "dsc");
+        Assert.True(check.Ok);
+        Assert.Contains("valid till 31 Dec 2027", check.Detail);
+
+        var final = (await Svc.ApproveAsync(id)).Value!.Files.First();
+        Assert.Equal("Dsc", final.SignatureMethod);
+        Assert.Equal("Sneha Kulkarni", final.CertificateName);
+
+        var file = (await Svc.OpenAsync(final.Id)).Value!;
+        using var ms = new MemoryStream();
+        await file.Content.CopyToAsync(ms);
+        Assert.Contains("CN=Sneha Kulkarni", VerifyPdfSignature(ms.ToArray()));
+
+        var note = await Db.Set<AssignmentEvent>().Where(e => e.AssignmentId == id && e.Title == "Report approved and signed").Select(e => e.Note).SingleAsync();
+        Assert.StartsWith("Digitally signed (DSC) by Sneha Kulkarni", note);
+    }
+
+    [Fact]
+    public async Task Without_a_valid_DSC_the_report_is_signed_with_the_image_only()
+    {
+        Assert.True((await UploadAsync(Pfx("Sneha Kulkarni", "pw"), "pw")).IsSuccess);
+        var row = await Db.Set<ValuPro.Domain.Signatures.SigningCertificate>().SingleAsync();
+        row.ValidTo = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero); // lapsed since upload
+        await Db.SaveChangesAsync();
+
+        var id = await CaseAsync(AssignmentStatus.QualityReview);
+        await GiveValuerASignatureAsync();
+        var d = (await Svc.GetAsync(id)).Value!;
+        Assert.True(d.CanApprove);
+        Assert.Contains("signature image only", d.Checks.Single(c => c.Key == "dsc").Detail);
+
+        var final = (await Svc.ApproveAsync(id)).Value!.Files.First();
+        Assert.Equal("Image", final.SignatureMethod);
+        Assert.Null(final.CertificateName);
+    }
+
+    [Theory]
+    [InlineData("RAJESH K PATEL", "Rajesh K. Patel", true)]
+    [InlineData("Sneha  Kulkarni", "sneha kulkarni", true)]
+    [InlineData("Amit Deshmukh", "Sneha Kulkarni", false)]
+    public void Certificate_names_match_loosely(string cert, string user, bool same) =>
+        Assert.Equal(same, CertificateService.SameName(cert, user));
 
     private async Task<Guid> SignedCaseAsync()
     {

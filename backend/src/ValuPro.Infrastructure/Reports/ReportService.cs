@@ -23,6 +23,7 @@ public sealed partial class ReportService(
     ITenantContext tenant,
     IFileStorage files,
     ISignatureService signatures,
+    ICertificateService certificates,
     IReportRenderer renderer,
     IEmailSender email,
     TimeProvider clock) : IReportService
@@ -112,7 +113,8 @@ public sealed partial class ReportService(
     // ---------------- detail ----------------
 
     private sealed record Loaded(CaseRow Row, Inspection? Inspection, Valuation? Valuation, CaseReport? Report, List<CaseDocument> Documents,
-        List<AssignmentPhoto> ReportPhotos, List<ReportFile> Files, bool ValuerHasSignature, List<ReportEmail> Emails, bool EmailReady, ReportFormat? Format);
+        List<AssignmentPhoto> ReportPhotos, List<ReportFile> Files, bool ValuerHasSignature, List<ReportEmail> Emails, bool EmailReady, ReportFormat? Format,
+        UsableCertificate? ValuerCertificate);
 
     private async Task<Loaded?> LoadAsync(Guid assignmentId, CancellationToken ct)
     {
@@ -133,7 +135,8 @@ public sealed partial class ReportService(
         var format = row.Bank.ReportFormatId is { } fid
             ? await db.Set<ReportFormat>().AsNoTracking().FirstOrDefaultAsync(f => f.Id == fid, ct)
             : await db.Set<ReportFormat>().AsNoTracking().FirstOrDefaultAsync(f => f.IsDefault, ct);
-        return new Loaded(row, inspection, valuation, report, docs, photos, reportFiles, hasSignature, emails, await email.IsReadyAsync(ct), format);
+        return new Loaded(row, inspection, valuation, report, docs, photos, reportFiles, hasSignature, emails, await email.IsReadyAsync(ct), format,
+            await certificates.UsableAsync(row.A.ValuerId, ct));
     }
 
     private static List<ReportCheck> Checks(Loaded l)
@@ -155,6 +158,10 @@ public sealed partial class ReportService(
                 l.ReportPhotos.Count == 0 ? "No photos chosen for the report." : hasFront ? $"{l.ReportPhotos.Count} photo(s)." : $"{l.ReportPhotos.Count} photo(s), but no front elevation."),
             new("signature", "Valuer's signature", l.ValuerHasSignature, false,
                 l.ValuerHasSignature ? null : $"{l.Row.ValuerName} has not saved a signature yet (needed to approve)."),
+            new("dsc", "Digital signature (DSC)", l.ValuerCertificate is not null, false,
+                l.ValuerCertificate is { } c
+                    ? $"The final PDF is digitally signed with {c.CommonName}'s certificate (valid till {c.ValidTo.ToOffset(India):dd MMM yyyy})."
+                    : $"{l.Row.ValuerName} has no valid DSC on file, so the report carries the signature image only. Upload one under My signature."),
         ];
     }
 
@@ -199,7 +206,7 @@ public sealed partial class ReportService(
 
         return new ReportDetail(a.Id, a.Number, a.Status, l.Row.Bank.ShortCode, l.Row.Bank.BrandColor, a.ApplicantName, a.PropertySummary,
             l.Row.ValuerName, l.Row.ReviewerName, l.Valuation?.FairMarketValue, checks, Fields(l),
-            l.Files.Select(f => new ReportFileItem(f.Id, f.Number, f.Kind, f.SizeBytes, f.CreatedAt, f.GeneratedByName, f.FairMarketValue, f.SignedByName, f.ApprovedByName)).ToList(),
+            l.Files.Select(f => new ReportFileItem(f.Id, f.Number, f.Kind, f.SizeBytes, f.CreatedAt, f.GeneratedByName, f.FairMarketValue, f.SignedByName, f.ApprovedByName, f.SignatureMethod, f.CertificateName)).ToList(),
             readOnly is null, generateBlocked is null, generateBlocked, approveBlocked is null, approveBlocked, readOnly,
             l.Row.A.CaseType, Construction(l.Row.A) && l.Valuation?.Input.Progress is { } pr ? ValuationCalculator.Progress(pr).RecommendedRelease : null,
             l.Emails.Select(e => new ReportEmailItem(e.Id, e.CreatedAt, e.To, e.Cc, e.Subject, e.ReportNumber, e.SentByName, e.Status, e.Error)).ToList(),
@@ -272,18 +279,33 @@ public sealed partial class ReportService(
         if (signer?.SignatureImage is null) return Error.Forbidden($"{l.Row.ValuerName} needs to save a signature first.");
         var number = (l.Files.Count == 0 ? 0 : l.Files.Max(f => f.Number)) + 1;
         var approver = me.Name ?? "Reviewer";
-        var pdf = renderer.Render(await ModelAsync(l, draft: false, number,
-            new SignerBlock(signer.FullName, signer.RegistrationNo, signer.SignatureImage, signer.Method.ToString()), approver, ct));
-        await StoreAsync(l, number, ReportKind.Final, pdf, (signer, approver), ct);
+        var place = Fields(l).Place;
+
+        // With a DSC on file, the final PDF also gets the valuer's digital signature; otherwise (or if signing fails) the image alone.
+        SignedPdf? signed = null;
+        if (l.ValuerCertificate is { } cert)
+        {
+            var dscPdf = renderer.Render(await ModelAsync(l, draft: false, number,
+                new SignerBlock(signer.FullName, signer.RegistrationNo, signer.SignatureImage, nameof(SignatureMethod.Dsc), cert.CommonName, cert.Issuer), approver, ct));
+            signed = await certificates.SignAsync(signer.UserId, dscPdf, $"Valuation report {l.Row.A.Number}", place, ct);
+        }
+        var pdf = signed?.Pdf ?? renderer.Render(await ModelAsync(l, draft: false, number,
+            new SignerBlock(signer.FullName, signer.RegistrationNo, signer.SignatureImage, nameof(SignatureMethod.Image)), approver, ct));
+        await StoreAsync(l, number, ReportKind.Final, pdf, (signer with { Method = signed is null ? SignatureMethod.Image : SignatureMethod.Dsc }, approver), ct,
+            signed?.Certificate);
 
         var a = await db.Set<Assignment>().FirstAsync(x => x.Id == assignmentId, ct);
-        AddEvent(a, a.Status, AssignmentStatus.Submitted, "Report approved and signed", $"Signed by {signer.FullName}, approved by {approver}.");
+        AddEvent(a, a.Status, AssignmentStatus.Submitted, "Report approved and signed",
+            signed is null
+                ? $"Signed by {signer.FullName}, approved by {approver}."
+                : $"Digitally signed (DSC) by {signer.FullName}, approved by {approver}.");
         a.Status = AssignmentStatus.Submitted;
         await db.SaveChangesAsync(ct);
         return await GetAsync(assignmentId, ct);
     }
 
-    private async Task StoreAsync(Loaded l, int number, ReportKind kind, byte[] pdf, (Signer Signer, string Approver)? final, CancellationToken ct)
+    private async Task StoreAsync(Loaded l, int number, ReportKind kind, byte[] pdf, (Signer Signer, string Approver)? final, CancellationToken ct,
+        UsableCertificate? certificate = null)
     {
         var name = $"{l.Row.A.Number.Replace('/', '-')}-v{number}-{(kind == ReportKind.Final ? "final" : "draft")}.pdf";
         await using var stream = new MemoryStream(pdf);
@@ -301,6 +323,9 @@ public sealed partial class ReportService(
             SignedByName = final?.Signer.FullName,
             SignatureMethod = final?.Signer.Method.ToString(),
             ApprovedByName = final?.Approver,
+            CertificateName = certificate?.CommonName,
+            CertificateIssuer = certificate?.Issuer,
+            CertificateSerial = certificate?.SerialNumber,
         });
     }
 

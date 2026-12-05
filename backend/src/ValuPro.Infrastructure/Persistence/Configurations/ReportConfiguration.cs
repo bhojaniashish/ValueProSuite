@@ -47,6 +47,9 @@ public sealed class ReportFileConfiguration : IEntityTypeConfiguration<ReportFil
         b.Property(x => x.GeneratedByName).HasMaxLength(120).IsRequired();
         b.Property(x => x.SignedByName).HasMaxLength(120);
         b.Property(x => x.SignatureMethod).HasMaxLength(20);
+        b.Property(x => x.CertificateName).HasMaxLength(200);
+        b.Property(x => x.CertificateIssuer).HasMaxLength(300);
+        b.Property(x => x.CertificateSerial).HasMaxLength(80);
         b.Property(x => x.ApprovedByName).HasMaxLength(120);
         b.Property(x => x.FairMarketValue).HasPrecision(16, 2);
     }

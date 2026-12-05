@@ -38,8 +38,12 @@ public class ReportFile : TenantEntity
 
     public Guid? SignedByUserId { get; set; }
     public string? SignedByName { get; set; }
-    /// <summary>Image now; ESign / Dsc later.</summary>
+    /// <summary>Image, or Dsc when the PDF also carries the signer's digital signature.</summary>
     public string? SignatureMethod { get; set; }
+    /// <summary>The certificate that digitally signed the PDF (Dsc only).</summary>
+    public string? CertificateName { get; set; }
+    public string? CertificateIssuer { get; set; }
+    public string? CertificateSerial { get; set; }
     public string? ApprovedByName { get; set; }
 }
 

@@ -23,7 +23,11 @@ export interface PortalCaseItem {
 
 export interface PortalStep { status: AssignmentStatus; at: string | null }
 export interface PortalEvent { at: string; title: string }
-export interface PortalReport { fileId: string; number: number; generatedAt: string; signedByName: string | null; fairMarketValue: number }
+export interface PortalReport {
+  fileId: string; number: number; generatedAt: string; signedByName: string | null; fairMarketValue: number;
+  /** Certificate name when the PDF is digitally signed (DSC). */
+  digitallySignedBy: string | null;
+}
 
 export interface PortalCaseDetail {
   case: PortalCaseItem; purpose: string | null; requestNumber: string | null; steps: PortalStep[]; events: PortalEvent[]; reports: PortalReport[];

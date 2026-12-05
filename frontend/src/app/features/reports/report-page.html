@@ -24,7 +24,7 @@
   </div>
 
   @if (final(); as f) {
-    <div class="alert-inline ok"><i class="fa-solid fa-circle-check"></i> Approved {{ when(f.generatedAt) }}: signed by {{ f.signedByName }}, approved by {{ f.approvedByName }}.</div>
+    <div class="alert-inline ok"><i class="fa-solid fa-circle-check"></i> Approved {{ when(f.generatedAt) }}: {{ f.signatureMethod === 'Dsc' ? 'digitally signed (DSC) by' : 'signed by' }} {{ f.signedByName }}, approved by {{ f.approvedByName }}.</div>
   } @else if (d.readOnlyReason) {
     <div class="alert-inline info"><i class="fa-solid fa-lock"></i> {{ d.readOnlyReason }}</div>
   }
@@ -42,8 +42,8 @@
                 <b>{{ c.label }}</b>
                 @if (c.detail) { <span class="small">{{ c.detail }}</span> }
               </div>
-              @if (!c.ok && (c.key !== 'signature' || isValuer())) {
-                <a class="small link" [routerLink]="link(c)">{{ c.key === 'signature' ? 'Add mine' : 'Open' }} <i class="fa-solid fa-arrow-right"></i></a>
+              @if (!c.ok && ((c.key !== 'signature' && c.key !== 'dsc') || isValuer())) {
+                <a class="small link" [routerLink]="link(c)">{{ c.key === 'signature' || c.key === 'dsc' ? 'Add mine' : 'Open' }} <i class="fa-solid fa-arrow-right"></i></a>
               }
             </li>
           }
@@ -147,6 +147,7 @@
               <li [class.on]="previewFor() === f.id">
                 <button class="pick" type="button" (click)="preview(f)" [attr.aria-label]="'Preview version ' + f.number">
                   <span class="badge" [class]="f.kind === 'Final' ? 'b-ok' : 'b-gray'">{{ f.kind === 'Final' ? 'Signed' : 'Draft' }} v{{ f.number }}</span>
+                  @if (f.signatureMethod === 'Dsc') { <span class="badge b-brand" [title]="'Digitally signed with ' + f.certificateName + '’s certificate'"><i class="fa-solid fa-certificate"></i> DSC</span> }
                   <span class="small">{{ when(f.generatedAt) }} · {{ f.generatedByName }}</span>
                   <span class="small muted">{{ inr(f.fairMarketValue) }} · {{ size(f.sizeBytes) }}</span>
                 </button>

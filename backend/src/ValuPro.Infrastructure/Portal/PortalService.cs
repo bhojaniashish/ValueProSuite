@@ -164,7 +164,7 @@ public sealed class PortalService(
 
         var reports = await db.Set<ReportFile>().AsNoTracking().Where(f => f.AssignmentId == id && f.Kind == ReportKind.Final)
             .OrderByDescending(f => f.Number)
-            .Select(f => new PortalReport(f.Id, f.Number, f.CreatedAt, f.SignedByName, f.FairMarketValue)).ToListAsync(ct);
+            .Select(f => new PortalReport(f.Id, f.Number, f.CreatedAt, f.SignedByName, f.FairMarketValue, f.SignatureMethod == "Dsc" ? f.CertificateName : null)).ToListAsync(ct);
         var request = await db.Set<BankRequest>().AsNoTracking().Where(r => r.AssignmentId == id).Select(r => r.Number).FirstOrDefaultAsync(ct);
 
         return new PortalCaseDetail(item, a.Purpose, request, steps, milestones, reports);
