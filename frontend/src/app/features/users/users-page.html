@@ -85,7 +85,8 @@
                   <div class="who">
                     <span class="avatar" [style.background]="avatarColor(u.fullName)">{{ initials(u.fullName) }}</span>
                     <div>
-                      <b>{{ u.fullName }} @if (isSelf(u)) { <span class="you">You</span> }</b>
+                      <b>{{ u.fullName }} @if (isSelf(u)) { <span class="you">You</span> }
+                        @if (u.twoFactorEnabled) { <i class="fa-solid fa-shield-halved tfa" title="Two-factor sign-in on" aria-label="Two-factor sign-in on"></i> }</b>
                       <span class="small muted">{{ u.email }}</span>
                     </div>
                   </div>
@@ -106,6 +107,11 @@
                       <button class="btn-icon" type="button" title="Reset password" [attr.aria-label]="'Reset password for ' + u.fullName" (click)="confirmReset.set(u)">
                         <i class="fa-solid fa-key"></i>
                       </button>
+                      @if (u.twoFactorEnabled) {
+                        <button class="btn-icon" type="button" title="Reset two-factor sign-in" [attr.aria-label]="'Reset two-factor sign-in for ' + u.fullName" (click)="confirmTwoFactor.set(u)">
+                          <i class="fa-solid fa-mobile-screen-button"></i>
+                        </button>
+                      }
                     }
                   </td>
                 }
@@ -153,6 +159,22 @@
       <button class="btn btn-ghost" type="button" (click)="confirmReset.set(null)">Cancel</button>
       <button class="btn btn-pri" type="button" [disabled]="resetting()" (click)="resetPassword()">
         <i class="fa-solid" [class]="resetting() ? 'fa-spinner fa-spin' : 'fa-key'"></i> Reset password
+      </button>
+    </ng-container>
+  </vp-dialog>
+}
+
+@if (confirmTwoFactor(); as u) {
+  <vp-dialog title="Reset two-factor sign-in?" [subtitle]="u.fullName" icon="fa-mobile-screen-button" tone="b-warn" size="sm" (closed)="confirmTwoFactor.set(null)">
+    <p class="confirm">
+      For a lost or replaced phone. {{ u.fullName }} will be signed out on all devices and can sign in with the password alone.
+      @if (u.role === 'Admin') { As an admin, they'll have to set it up again before doing anything else. }
+      Check it's really them asking before you do this.
+    </p>
+    <ng-container footer>
+      <button class="btn btn-ghost" type="button" (click)="confirmTwoFactor.set(null)">Cancel</button>
+      <button class="btn btn-pri" type="button" [disabled]="resetting()" (click)="resetTwoFactor()">
+        <i class="fa-solid" [class]="resetting() ? 'fa-spinner fa-spin' : 'fa-mobile-screen-button'"></i> Reset two-factor
       </button>
     </ng-container>
   </vp-dialog>

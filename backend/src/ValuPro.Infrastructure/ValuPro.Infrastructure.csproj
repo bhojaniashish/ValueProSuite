@@ -10,6 +10,7 @@
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="QuestPDF" />
     <PackageReference Include="PDFsharp" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ValuPro.Application\ValuPro.Application.csproj" />

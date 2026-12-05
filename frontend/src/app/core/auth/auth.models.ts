@@ -10,6 +10,9 @@ export interface UserProfile {
   mustChangePassword: boolean;
   /** Set for bank staff, who use the bank portal only. */
   bank: PortalBank | null;
+  twoFactorEnabled: boolean;
+  /** An admin who hasn't set up two-factor sign-in yet: no access to anything else until they do. */
+  mustSetUpTwoFactor: boolean;
 }
 
 export interface PortalBank {
@@ -19,6 +22,12 @@ export interface PortalBank {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+/** The password step's answer for accounts with two-factor sign-in. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challenge: string;
 }
 
 export interface LoginResponse {

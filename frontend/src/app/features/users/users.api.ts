@@ -38,6 +38,7 @@ export interface UserListItem {
   bankId: string | null;
   branchId: string | null;
   bankLabel: string | null;
+  twoFactorEnabled: boolean;
 }
 
 export interface UserQuery {
@@ -124,6 +125,11 @@ export class UsersApi {
 
   update(id: string, body: SaveUserRequest): Observable<UserListItem> {
     return this.http.put<UserListItem>(`${this.base}/users/${id}`, body);
+  }
+
+  /** Turns off a user's two-factor sign-in (lost phone) and signs them out everywhere. */
+  resetTwoFactor(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/users/${id}/reset-two-factor`, {});
   }
 
   resetPassword(id: string): Observable<TemporaryPasswordResponse> {

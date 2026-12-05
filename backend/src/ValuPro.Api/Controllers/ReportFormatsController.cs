@@ -11,7 +11,7 @@ namespace ValuPro.Api.Controllers;
 /// conditions. Anyone signed in can list them (the bank form picks one); changing them needs Settings: Manage.
 /// </summary>
 [Route("api/report-formats")]
-[Authorize]
+[Authorize(Policy = StaffPolicy.Name)]
 public sealed class ReportFormatsController(IReportFormatService formats) : ApiControllerBase
 {
     /// <summary>Sections, placeholders and the standard wording, for the editor.</summary>

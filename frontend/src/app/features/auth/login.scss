@@ -142,3 +142,46 @@ form {
     display: none;
   }
 }
+
+.link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+  &.end {
+    align-self: flex-end;
+    margin-top: 10px;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-soft);
+  color: var(--ink-2);
+  font-size: 14px;
+
+  i {
+    margin-top: 2px;
+    color: var(--ok);
+  }
+}

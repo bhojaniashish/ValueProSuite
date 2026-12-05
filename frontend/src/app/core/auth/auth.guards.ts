@@ -10,11 +10,15 @@ export const authGuard: CanActivateFn = (_route, state) => {
     : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-/** Users given a temporary password must choose their own before using the app. */
+/**
+ * Users given a temporary password must choose their own before using the app; then admins must turn on
+ * two-factor sign-in (until they do, the API grants them nothing).
+ */
 export const passwordChangedGuard: CanActivateFn = () => {
   const user = inject(AuthService).user();
-  if (!user?.mustChangePassword) return true;
-  return inject(Router).createUrlTree([user.bank ? '/portal/change-password' : '/change-password']);
+  if (user?.mustChangePassword) return inject(Router).createUrlTree([user.bank ? '/portal/change-password' : '/change-password']);
+  if (user?.mustSetUpTwoFactor) return inject(Router).createUrlTree([user.bank ? '/portal/security' : '/account/security']);
+  return true;
 };
 
 /** Bank staff use the bank portal only. */

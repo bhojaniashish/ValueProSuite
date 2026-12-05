@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ValuPro.Api.Security;
+using ValuPro.Application.Auth;
 using ValuPro.Application.Common;
 using ValuPro.Application.Users;
 using ValuPro.Domain.Security;
@@ -8,7 +9,7 @@ namespace ValuPro.Api.Controllers;
 
 [Route("api/users")]
 [HasPermission(Permissions.Users.View)]
-public sealed class UsersController(IUserAdminService users) : ApiControllerBase
+public sealed class UsersController(IUserAdminService users, ITwoFactorService twoFactor) : ApiControllerBase
 {
     /// <summary>Users of the firm, with search, role/status filters, sorting and paging.</summary>
     [HttpGet]
@@ -45,4 +46,14 @@ public sealed class UsersController(IUserAdminService users) : ApiControllerBase
     [ProducesResponseType<TemporaryPasswordResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ResetPassword(Guid id, CancellationToken ct) =>
         From(await users.ResetPasswordAsync(id, ct));
+
+    /// <summary>Turns off a user's two-factor sign-in (lost phone) and ends their sessions. They set it up again if required.</summary>
+    [HttpPost("{id:guid}/reset-two-factor")]
+    [HasPermission(Permissions.Users.Manage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetTwoFactor(Guid id, CancellationToken ct)
+    {
+        var result = await twoFactor.ResetForUserAsync(id, ct);
+        return result.IsSuccess ? NoContent() : Problem(result.Error!);
+    }
 }

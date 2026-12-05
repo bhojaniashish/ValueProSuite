@@ -15,7 +15,8 @@ public sealed record UserListItem(
     Guid? BankId = null,
     Guid? BranchId = null,
     /// <summary>"SBI" or "SBI · Surendranagar Main Branch", for bank staff.</summary>
-    string? BankLabel = null);
+    string? BankLabel = null,
+    bool TwoFactorEnabled = false);
 
 public sealed record UserQuery(
     string? Search = null,

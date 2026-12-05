@@ -52,6 +52,7 @@ export class UsersPage implements OnInit, OnDestroy {
   // Dialog state
   protected readonly editing = signal<UserListItem | null | undefined>(undefined); // undefined = closed, null = new
   protected readonly confirmReset = signal<UserListItem | null>(null);
+  protected readonly confirmTwoFactor = signal<UserListItem | null>(null);
   protected readonly tempPassword = signal<{ title: string; name: string; email: string; password: string } | null>(null);
   protected readonly resetting = signal(false);
 
@@ -137,6 +138,23 @@ export class UsersPage implements OnInit, OnDestroy {
       this.toast.ok('User updated', `${event.user.fullName} saved.`);
     }
     void this.load();
+  }
+
+  // ----- reset two-factor -----
+  protected async resetTwoFactor(): Promise<void> {
+    const user = this.confirmTwoFactor();
+    if (!user) return;
+    this.resetting.set(true);
+    try {
+      await firstValueFrom(this.api.resetTwoFactor(user.id));
+      this.confirmTwoFactor.set(null);
+      this.toast.ok('Two-factor sign-in reset', `${user.fullName} can sign in with the password and set it up again.`);
+      void this.load();
+    } catch (e) {
+      this.toast.error('Could not reset two-factor sign-in', toProblem(e).message);
+    } finally {
+      this.resetting.set(false);
+    }
   }
 
   // ----- reset password -----

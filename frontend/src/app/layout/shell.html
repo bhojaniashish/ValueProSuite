@@ -53,7 +53,8 @@
           <div class="menu-head">{{ auth.user()?.email }}</div>
           <a role="menuitem" routerLink="/account/signature" (click)="menuOpen.set(false)"><i class="fa-solid fa-signature"></i> My signature</a>
           <a role="menuitem" routerLink="/notifications" (click)="menuOpen.set(false)"><i class="fa-regular fa-bell"></i> Notifications</a>
-          <a role="menuitem" routerLink="/change-password"><i class="fa-solid fa-lock"></i> Change password</a>
+          <a role="menuitem" routerLink="/account/security" (click)="menuOpen.set(false)"><i class="fa-solid fa-shield-halved"></i> Two-factor sign-in</a>
+          <a role="menuitem" routerLink="/change-password" (click)="menuOpen.set(false)"><i class="fa-solid fa-lock"></i> Change password</a>
           <button class="out" type="button" role="menuitem" (click)="auth.logout()">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign out
           </button>

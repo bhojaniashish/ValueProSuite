@@ -13,39 +13,81 @@
   </section>
 
   <section class="panel">
-    <form class="large" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h1>Sign in</h1>
-      <p class="sub">Use your {{ brand.branding().firmName }} account.</p>
+    @if (!challenge()) {
+      <form class="large" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h1>Sign in</h1>
+        <p class="sub">Use your {{ brand.branding().firmName }} account.</p>
 
-      @if (error()) {
-        <div class="alert" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error() }}</div>
-      }
+        @if (error()) {
+          <div class="alert" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error() }}</div>
+        }
 
-      <label for="email">Email</label>
-      <input id="email" type="email" formControlName="email" autocomplete="username" inputmode="email" />
-      @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="err">Enter a valid email address.</span>
-      }
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" autocomplete="username" inputmode="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="err">Enter a valid email address.</span>
+        }
 
-      <label for="password">Password</label>
-      <div class="pw">
-        <input
-          id="password"
-          [type]="showPassword() ? 'text' : 'password'"
-          formControlName="password"
-          autocomplete="current-password"
-        />
-        <button type="button" (click)="showPassword.update((v) => !v)" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
-          <i class="fa-regular" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+        <label for="password">Password</label>
+        <div class="pw">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <button type="button" (click)="showPassword.update((v) => !v)" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+            <i class="fa-regular" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="err">Enter your password.</span>
+        }
+        <a class="link end" routerLink="/forgot-password" [queryParams]="form.controls.email.valid ? { email: form.controls.email.value } : {}">Forgot password?</a>
+
+        <button class="primary" type="submit" [disabled]="busy()">
+          @if (busy()) { <i class="fa-solid fa-spinner fa-spin"></i> Signing in… } @else { Sign in }
         </button>
-      </div>
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="err">Enter your password.</span>
-      }
+      </form>
+    } @else {
+      <form class="large" (ngSubmit)="submitCode()" novalidate>
+        <h1>Two-factor sign-in</h1>
+        <p class="sub">
+          @if (useRecovery()) {
+            Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once.
+          } @else {
+            Open your authenticator app and enter the 6-digit code for ValuPro.
+          }
+        </p>
 
-      <button class="primary" type="submit" [disabled]="busy()">
-        @if (busy()) { <i class="fa-solid fa-spinner fa-spin"></i> Signing in… } @else { Sign in }
-      </button>
-    </form>
+        @if (error()) {
+          <div class="alert" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error() }}</div>
+        }
+
+        <label for="code">{{ useRecovery() ? 'Recovery code' : 'Code' }}</label>
+        <input
+          id="code"
+          [formControl]="code"
+          [attr.inputmode]="useRecovery() ? 'text' : 'numeric'"
+          [attr.maxlength]="useRecovery() ? 11 : 6"
+          [attr.autocomplete]="useRecovery() ? 'off' : 'one-time-code'"
+          [placeholder]="useRecovery() ? 'XXXXX-XXXXX' : '123456'"
+        />
+        @if (code.touched && code.invalid) {
+          <span class="err">Enter the code.</span>
+        }
+
+        <button class="primary" type="submit" [disabled]="busy()">
+          @if (busy()) { <i class="fa-solid fa-spinner fa-spin"></i> Checking… } @else { Verify and sign in }
+        </button>
+
+        <div class="links">
+          <button type="button" class="link" (click)="useRecovery.update((v) => !v); code.reset(); error.set(null)">
+            {{ useRecovery() ? 'Use the authenticator app' : 'Lost your phone? Use a recovery code' }}
+          </button>
+          <button type="button" class="link" (click)="restart()"><i class="fa-solid fa-arrow-left"></i> Start again</button>
+        </div>
+      </form>
+    }
   </section>
 </div>

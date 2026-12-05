@@ -41,6 +41,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    path: 'forgot-password',
+    title: 'Forgot password · ValuPro',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    // Opened from the emailed link; works whether or not someone is signed in on this browser.
+    path: 'reset-password',
+    title: 'Choose a new password · ValuPro',
+    loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword),
+  },
+  {
     // Bank staff: their bank's cases, signed reports, requests and invoices.
     path: 'portal',
     canActivate: [authGuard, portalGuard],
@@ -50,6 +62,11 @@ export const routes: Routes = [
         path: 'change-password',
         title: 'Change password · Bank portal',
         loadComponent: () => import('./features/account/change-password').then((m) => m.ChangePassword),
+      },
+      {
+        path: 'security',
+        title: 'Sign-in & security · Bank portal',
+        loadComponent: () => import('./features/account/security').then((m) => m.SecurityPage),
       },
       {
         path: 'notifications',
@@ -78,6 +95,11 @@ export const routes: Routes = [
         path: 'account/signature',
         title: 'My signature · ValuPro',
         loadComponent: () => import('./features/account/my-signature').then((m) => m.MySignaturePage),
+      },
+      {
+        path: 'account/security',
+        title: 'Sign-in & security · ValuPro',
+        loadComponent: () => import('./features/account/security').then((m) => m.SecurityPage),
       },
       {
         path: 'notifications',

@@ -69,9 +69,14 @@ public static class DependencyInjection
             .Validate(o => o.SigningKey.Length >= 32, "Jwt:SigningKey must be at least 32 characters.")
             .ValidateOnStart();
         services.AddSingleton<JwtTokenService>();
+        services.Configure<SecurityOptions>(config.GetSection(SecurityOptions.Section));
+        // Emailed password reset links work for 2 hours (admin resets use their token at once).
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
         services.AddMemoryCache();
         services.AddSingleton<UserAccessCache>();
+        services.AddScoped<RefreshTokenStore>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ITwoFactorService, TwoFactorService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<IRolePermissionService, RolePermissionService>();
 

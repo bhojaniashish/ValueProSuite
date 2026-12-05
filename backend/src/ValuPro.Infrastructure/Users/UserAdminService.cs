@@ -43,7 +43,8 @@ public sealed class UserAdminService(
 
     private static UserListItem ToItem(Row r) => new(r.User.Id, r.User.FullName, r.User.Email ?? "",
         r.User.PhoneNumber, r.User.RegistrationNo, r.Role ?? "", r.User.Status, r.User.CreatedAt, r.User.LastLoginAt,
-        r.User.BankId, r.User.BranchId, r.BankCode is null ? null : r.BranchName is null ? r.BankCode : $"{r.BankCode} · {r.BranchName}");
+        r.User.BankId, r.User.BranchId, r.BankCode is null ? null : r.BranchName is null ? r.BankCode : $"{r.BankCode} · {r.BranchName}",
+        r.User.TwoFactorEnabled);
 
     /// <summary>Bank staff need a bank (and, if any, one of its branches); nobody else may have one.</summary>
     private async Task<Error?> CheckBankAsync(SaveUserRequest r, CancellationToken ct)

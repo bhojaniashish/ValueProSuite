@@ -35,6 +35,7 @@ import { NotificationBell } from '../../layout/notification-bell';
             <div class="menu" role="menu">
               <div class="menu-head">{{ auth.user()?.email }}</div>
               <a role="menuitem" routerLink="/portal/notifications"><i class="fa-regular fa-bell"></i> Notifications</a>
+              <a role="menuitem" routerLink="/portal/security"><i class="fa-solid fa-shield-halved"></i> Two-factor sign-in</a>
               <a role="menuitem" routerLink="/portal/change-password"><i class="fa-solid fa-lock"></i> Change password</a>
               <button class="out" type="button" role="menuitem" (click)="auth.logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sign out</button>
             </div>
