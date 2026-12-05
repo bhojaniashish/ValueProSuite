@@ -149,6 +149,9 @@ table.data {
   .hide-md {
     display: none;
   }
+  .who {
+    min-width: 160px;
+  }
 }
 
 @media (max-width: 767px) {

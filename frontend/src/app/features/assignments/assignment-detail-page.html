@@ -18,14 +18,22 @@
   </div>
 
   @if (!cancelled()) {
-    <ol class="stepper card" aria-label="Progress">
-      @for (s of stages; track s; let i = $index) {
-        <li [class]="stageState(i)" [attr.aria-current]="stageState(i) === 'current' ? 'step' : null">
-          <span class="dot">@if (stageState(i) === 'done') { <i class="fa-solid fa-check"></i> } @else { {{ i + 1 }} }</span>
-          <span class="lbl">{{ meta(s).label }}</span>
-        </li>
+    <div class="progress card">
+      <ol class="stepper" aria-label="Progress">
+        @for (s of stages; track s; let i = $index) {
+          <li [class]="stageState(i)" [attr.aria-current]="stageState(i) === 'current' ? 'step' : null">
+            <span class="dot">@if (stageState(i) === 'done') { <i class="fa-solid fa-check"></i> } @else { {{ i + 1 }} }</span>
+            <span class="lbl">{{ meta(s).label }}</span>
+          </li>
+        }
+      </ol>
+      @if (stageIndex() >= 0) {
+        <p class="stepper-now" aria-hidden="true">
+          Step {{ stageIndex() + 1 }} of {{ stages.length }} · <b>{{ meta(stages[stageIndex()]).label }}</b>
+          @if (stages[stageIndex() + 1]; as nxt) { <span class="muted"> · Next: {{ meta(nxt).label }}</span> }
+        </p>
       }
-    </ol>
+    </div>
   }
 
   <div class="actions card">

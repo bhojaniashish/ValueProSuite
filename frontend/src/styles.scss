@@ -335,6 +335,7 @@ table.data {
     border-bottom: 1px solid var(--line-2);
     font-size: 13.5px;
     vertical-align: middle;
+    overflow-wrap: anywhere; // long emails / codes wrap instead of widening the table on tablets
   }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover { background: #fafbfe; }
@@ -453,4 +454,19 @@ table.data {
   input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
   input:disabled { cursor: not-allowed; }
   input:disabled + .track { opacity: 0.5; }
+}
+
+/* Phones: a `table.data.cards` shows each row as a compact card (first cell on top, the rest wrapped below,
+   actions at the right). List pages get the same through shared/_list-page.scss. */
+@media (max-width: 599px) {
+  table.data.cards {
+    thead { display: none; }
+    tbody, td { display: block; }
+    tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
+    tr:last-child { border-bottom: none; }
+    td { padding: 0; border: none; }
+    td:first-child { flex: 1 1 100%; }
+    td.right { margin-left: auto; }
+    td.hide-sm, td.hide-md { display: none; }
+  }
 }

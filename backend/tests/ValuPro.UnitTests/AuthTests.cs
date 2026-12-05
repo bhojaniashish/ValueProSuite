@@ -75,7 +75,8 @@ public class AuthTests : IAsyncLifetime
             })
             .AddRoles<AppRole>().AddEntityFrameworkStores<AppDbContext>().AddDefaultTokenProviders();
         services.Configure<JwtOptions>(o => o.SigningKey = new string('k', 48));
-        services.Configure<SecurityOptions>(_ => { });
+        // The firm can require two-factor for admins (off by default); these tests cover the rule switched on.
+        services.Configure<SecurityOptions>(o => o.RequireAdminTwoFactor = true);
         services.AddSingleton<JwtTokenService>();
         services.AddMemoryCache();
         services.AddSingleton<UserAccessCache>();
@@ -411,10 +412,11 @@ public class AuthTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Admin_two_factor_rule_can_be_switched_off()
+    public async Task Two_factor_is_optional_for_admins_by_default()
     {
+        Assert.False(new SecurityOptions().RequireAdminTwoFactor);
         var cache = new UserAccessCache(new Microsoft.Extensions.Caching.Memory.MemoryCache(
-            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), Options.Create(new SecurityOptions { RequireAdminTwoFactor = false }));
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), Options.Create(new SecurityOptions()));
         var access = (await cache.GetAsync(_adminId, Db))!;
         Assert.False(access.MustSetUpTwoFactor);
         Assert.NotEmpty(access.Permissions);

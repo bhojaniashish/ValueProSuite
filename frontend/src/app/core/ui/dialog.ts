@@ -36,7 +36,7 @@ import { Component, input, output } from '@angular/core';
     .x { margin-left: auto; width: 34px; height: 34px; border-radius: 8px; color: var(--muted); font-size: 16px; }
     .x:hover { background: var(--bg-2); }
     .body { padding: 22px 24px; }
-    .foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; background: #fafbfe;
+    .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 24px; background: #fafbfe;
       border-top: 1px solid var(--line-2); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
     .foot:empty { display: none; }
     @keyframes fade { from { opacity: 0; } }
@@ -45,6 +45,12 @@ import { Component, input, output } from '@angular/core';
       .overlay { padding: 16px 8px; }
       .head, .body { padding-left: 16px; padding-right: 16px; }
       .foot { padding: 12px 16px; }
+    }
+    /* Phones held sideways: little height, so less space around the dialog. */
+    @media (max-height: 500px) {
+      .overlay { padding-top: 8px; padding-bottom: 8px; }
+      .head { padding-top: 12px; padding-bottom: 12px; }
+      .body { padding-top: 14px; padding-bottom: 14px; }
     }
   `,
 })

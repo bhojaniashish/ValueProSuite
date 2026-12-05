@@ -105,6 +105,49 @@
   }
 }
 
+// Phones: every step fits on one line as a dot; the current step is spelled out underneath.
+.stepper-now {
+  display: none;
+}
+@media (max-width: 599px) {
+  .stepper {
+    overflow: visible;
+    padding: 14px 8px 4px;
+
+    li {
+      flex: 1 1 0;
+      min-width: 0;
+      &:not(:first-child)::before {
+        top: 11px;
+      }
+    }
+    .dot {
+      width: 24px;
+      height: 24px;
+      font-size: 11px;
+    }
+    .current .dot {
+      box-shadow: 0 0 0 3px var(--brand-soft);
+    }
+    .lbl {
+      // hidden on screen, still read out by screen readers
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .stepper-now {
+    display: block;
+    margin: 0;
+    padding: 4px 14px 12px;
+    text-align: center;
+    font-size: 12.5px;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

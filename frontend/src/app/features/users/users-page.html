@@ -168,7 +168,6 @@
   <vp-dialog title="Reset two-factor sign-in?" [subtitle]="u.fullName" icon="fa-mobile-screen-button" tone="b-warn" size="sm" (closed)="confirmTwoFactor.set(null)">
     <p class="confirm">
       For a lost or replaced phone. {{ u.fullName }} will be signed out on all devices and can sign in with the password alone.
-      @if (u.role === 'Admin') { As an admin, they'll have to set it up again before doing anything else. }
       Check it's really them asking before you do this.
     </p>
     <ng-container footer>

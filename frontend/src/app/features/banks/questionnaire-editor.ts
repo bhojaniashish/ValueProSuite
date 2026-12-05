@@ -91,7 +91,8 @@ import { ANSWER_TYPES, AnswerType, Bank, BanksApi, Question } from './banks.api'
     .err { font-size: 12px; color: var(--danger); }
     .tools { display: flex; flex: none; gap: 2px; }
     .btn-icon.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
-    @media (max-width: 599px) { li { flex-wrap: wrap; } .tools { margin-left: 46px; } }
+    /* Phones: the question gets the full width; the move/delete buttons go on their own line under it. */
+    @media (max-width: 599px) { li { flex-wrap: wrap; } .body { flex-basis: calc(100% - 46px); } .tools { margin-left: 46px; } }
   `,
 })
 export class QuestionnaireEditor {

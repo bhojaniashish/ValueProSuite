@@ -25,6 +25,9 @@ public sealed class SecurityOptions
 {
     public const string Section = "Security";
 
-    /// <summary>Admins must use two-factor sign-in: until they set it up they can do nothing else.</summary>
-    public bool RequireAdminTwoFactor { get; set; } = true;
+    /// <summary>
+    /// When on, admins must use two-factor sign-in: until they set it up they can do nothing else. Off by default:
+    /// two-factor is optional for everyone, admins included.
+    /// </summary>
+    public bool RequireAdminTwoFactor { get; set; }
 }

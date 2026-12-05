@@ -62,7 +62,7 @@ import { QuestionnaireEditor } from './questionnaire-editor';
           </div>
         } @else {
           <div class="table-wrap">
-            <table class="data">
+            <table class="data cards">
               <thead><tr><th>Branch</th><th>IFSC</th><th class="hide-sm">Contact</th><th>Status</th>@if (canManage()) { <th class="right" aria-label="Actions"></th> }</tr></thead>
               <tbody>
                 @for (b of branches(); track b.id) {
